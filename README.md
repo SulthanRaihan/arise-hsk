@@ -130,6 +130,9 @@ must match) and stores them statically. Re-runnable: only words still missing co
 
 ## Server (Arch Linux)
 
+**Step-by-step deploy (Indonesian): [docs/DEPLOY.md](docs/DEPLOY.md)** — Docker image for web/api/worker,
+Caddy on 127.0.0.1:8080, Ollama on the GPU, Tailscale Funnel for public HTTPS, `scripts/server.sh` for daily use.
+
 Host needs only: `docker`, `docker-compose`, `openssh`, a firewall.
 
 ```bash

@@ -1,6 +1,21 @@
-# Arise — PRD step 1: Postgres + daily backup.
-# caddy, web, api, worker and ollama are added in later steps.
+# Arise. Development uses only postgres + backup (`pnpm db:up`).
+# The server runs everything:
+#   docker compose --profile app --profile ai -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+# (see docs/DEPLOY.md). Only caddy is published, on 127.0.0.1:8080, for Tailscale Funnel to forward to.
 name: arise
+
+x-app-env: &app-env
+  DATABASE_URL: postgres://${POSTGRES_USER:-arise}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-arise}
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+  BETTER_AUTH_URL: ${PUBLIC_URL:-http://localhost:8080}
+  TRUSTED_ORIGINS: ${PUBLIC_URL:-http://localhost:8080}
+  OWNER_EMAIL: ${OWNER_EMAIL:-}
+  DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE:-Asia/Shanghai}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  API_PORT: "8787"
+  # the API decides who is graded by whom; the worker calls it
+  OLLAMA_URL: ${OLLAMA_URL_IN_DOCKER:-http://ollama:11434/v1}
 
 services:
   postgres:
@@ -41,5 +56,64 @@ services:
       - ./infra/backup/backup.sh:/backup.sh:ro
     entrypoint: ["/bin/sh", "/backup.sh"]
 
+  # ---------- the app (profile "app") ----------
+  api:
+    profiles: [app]
+    build: { context: ., target: app }
+    image: arise-app
+    restart: unless-stopped
+    depends_on: { postgres: { condition: service_healthy } }
+    environment: *app-env
+    # migrations run on every start (each one only once), then the API
+    command: ["sh", "-c", "pnpm --filter @arise/db migrate && pnpm --filter @arise/api start"]
+
+  web:
+    profiles: [app]
+    image: arise-app
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      API_ORIGIN: http://api:8787
+    command: ["pnpm", "--filter", "@arise/web", "start"]
+
+  worker:
+    profiles: [app]
+    build: { context: ., target: worker }
+    image: arise-worker
+    restart: unless-stopped
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      <<: *app-env
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}
+      UNSPLASH_ACCESS_KEY: ${UNSPLASH_ACCESS_KEY:-}
+      BANK_COUNT: ${BANK_COUNT:-4}
+    volumes:
+      - claude-home:/home/node   # the owner's `claude auth login` (never in the image or the repo)
+    command: ["pnpm", "--filter", "@arise/worker", "start"]
+
+  caddy:
+    profiles: [app]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [web, api]
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+
+  # ---------- local AI for grading friends' writing (profile "ai") ----------
+  ollama:
+    profiles: [ai]
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+
 volumes:
   pgdata:
+  claude-home:
+  caddy-data:
+  ollama:

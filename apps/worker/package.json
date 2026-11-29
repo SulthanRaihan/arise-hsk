@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "generate": "tsx --env-file=../../.env src/generate.ts",
+    "generate": "tsx --env-file-if-exists=../../.env src/generate.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "dev": "tsx watch --env-file=../../.env src/main.ts",
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
     "start": "tsx src/main.ts",
-    "pictures": "tsx --env-file=../../.env src/pictures.ts",
-    "topics": "tsx --env-file=../../.env src/topics.ts"
+    "pictures": "tsx --env-file-if-exists=../../.env src/pictures.ts",
+    "topics": "tsx --env-file-if-exists=../../.env src/topics.ts"
   },
   "dependencies": {
     "@arise/db": "workspace:*",

@@ -1,0 +1,19 @@
+# The single entry point: Tailscale Funnel (or Cloudflare Tunnel) forwards public HTTPS traffic here.
+# /api/* → Hono API, everything else → Next.js. Same origin, so login cookies stay first-party.
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	encode zstd gzip
+	request_body {
+		max_size 1MB
+	}
+	handle /api/* {
+		reverse_proxy api:8787
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

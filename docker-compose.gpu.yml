@@ -1,0 +1,11 @@
+# Server only: give the ollama container the NVIDIA GPU (GTX 1650, 4 GB).
+# Needs nvidia-container-toolkit on the host (docs/DEPLOY.md).
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
