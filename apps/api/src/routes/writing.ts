@@ -60,12 +60,12 @@ export const writingRoutes = new OpenAPIHono<AppEnv>()
   .openapi(
     createRoute({
       method: "get", path: "/writing/next",
-      request: { query: z.object({ category: Category, fresh: z.enum(["0", "1"]).optional(), exclude: z.string().uuid().optional() }) },
+      request: { query: z.object({ category: Category, fresh: z.enum(["0", "1"]).optional(), exclude: z.string().uuid().optional(), task: z.string().uuid().optional().openapi({ description: "practise this task again (from history)" }) }) },
       responses: { 200: { description: "A writing task (picture from the bank, or a word set made for this user)", content: { "application/json": { schema: NextResponse } } } },
     }),
     async (c) => {
       const user = c.get("user");
-      const { category, fresh, exclude } = c.req.valid("query");
+      const { category, fresh, exclude, task } = c.req.valid("query");
       const day = await today(user.id);
       const [qu] = await db.select({ n: dailyQuota.newItemsServed }).from(dailyQuota)
         .where(and(eq(dailyQuota.userId, user.id), eq(dailyQuota.date, day), eq(dailyQuota.category, category)));
@@ -73,7 +73,11 @@ export const writingRoutes = new OpenAPIHono<AppEnv>()
       const grader = graderFor(user.email);
 
       let row: typeof question.$inferSelect | undefined;
-      if (category === "writing_vocab_set") {
+      if (task) {
+        [row] = await db.select().from(question).where(and(eq(question.id, task), eq(question.category, category)));
+        const owner = (row?.payload as { owner?: string } | undefined)?.owner;
+        if (owner && owner !== user.id) row = undefined;
+      } else if (category === "writing_vocab_set") {
         // keep showing the user's open word set until they submit it, unless they ask for a new one
         if (fresh !== "1") {
           [row] = await db.select().from(question).where(and(eq(question.category, category), sql`${question.payload}->>'owner' = ${user.id}`, sql`not ${submitted(user.id)}`))

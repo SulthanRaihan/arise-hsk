@@ -1,4 +1,5 @@
 "use client";
+import { History } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { WRITING_INFO } from "@arise/shared";
@@ -39,6 +40,7 @@ function Writing() {
           })}
         </div>
         <p className="deck-info">{error || (!data ? "Memuat…" : " ")}</p>
+        <Link className="pill" href="/history?tab=writing"><History size={16} strokeWidth={2.4} /> Riwayat &amp; ulangi latihan</Link>
       </div>
     </main>
   );

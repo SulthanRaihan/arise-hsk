@@ -1,4 +1,6 @@
 "use client";
+import { History } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Figma } from "@/components/Figma";
 import { Header } from "@/components/Header";
@@ -69,6 +71,7 @@ function Profile() {
             })}
           </div>
         )}
+        <Link className="pill" href="/history"><History size={16} strokeWidth={2.4} /> Riwayat latihan</Link>
         <form className="figma auth-card" onSubmit={save}>
           <i className="h" /><i className="h" /><i className="h" /><i className="h" />
           <label className="field">Username (tampil di leaderboard)

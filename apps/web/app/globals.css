@@ -432,6 +432,18 @@ a { color: inherit; }
 .lb-rules li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; }
 .lb-rules svg { margin-top: 1px; }
 .lb-step { text-decoration: none; }
+.pill { text-decoration: none; }
+.hs-list { width: min(620px, 100%); margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.hs-item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 10px 14px; border: 2.5px solid #000; border-radius: 16px; background: #fff; text-decoration: none; transition: transform .35s var(--spring), box-shadow .2s; }
+.hs-item:hover { transform: translateY(-2px); box-shadow: 3px 4px 0 var(--blue); }
+.hs-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hs-main b { font-size: 14px; }
+.hs-snip { font-size: 13px; color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-when { font-size: 11px; color: #777; white-space: nowrap; }
+.hs-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.hs-score { min-width: 46px; height: 32px; padding: 0 8px; display: grid; place-items: center; border: 2px solid #000; border-radius: 10px; font: 700 12px var(--font-pixel); }
+.hs-score.ok { background: var(--green); } .hs-score.almost { background: var(--yellow); } .hs-score.bad { background: var(--red); color: #fff; } .hs-score.none { background: #eee; }
+.hs-thumb { width: 52px; height: 40px; border-radius: 10px; border: 2px solid #000; object-fit: cover; display: grid; place-items: center; background: var(--pink-50); font-weight: 700; }
 .tile.league { background: #c9d4ff; --shadow: var(--pink-100); }
 
 @media (max-width: 720px) {
@@ -540,6 +552,7 @@ a { color: inherit; }
   .lb-tier-text span { font-size: 12px; }
   .lb-rules { padding: 12px; }
   .pf-league { min-width: 0; flex: 1; padding: 8px 6px; }
+  .hs-item { gap: 10px; padding: 9px 10px; }
   .stats-row:has(.stat-card) { flex-wrap: nowrap; gap: 10px; width: 100%; }
   .stats-row .stat-card { min-width: 0; flex: 1; padding: 10px 6px; }
   .stat-card b { font-size: 28px; }

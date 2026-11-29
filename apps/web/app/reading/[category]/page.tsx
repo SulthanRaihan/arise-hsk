@@ -1,7 +1,7 @@
 "use client";
 import { Flag, ArrowLeft, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CATEGORY_INFO, READING_CATEGORIES, type ReadingCategory } from "@arise/shared";
 import { useHotkeys } from "@/components/flash/shared";
@@ -71,19 +71,32 @@ function Session({ category }: { category: ReadingCategory }) {
 
   const showToast = (t: string) => { setToast(t); setTimeout(() => setToast(null), 3200); };
 
+  // "Kerjakan lagi" from the history opens that question first (?q=<id>), then practice continues as usual
+  const retry = useRef(useSearchParams().get("q"));
+
   const load = useCallback(async (exclude?: string) => {
     setError(""); setBusy(true);
     try {
       const q = new URLSearchParams({ category });
       if (exclude) q.set("exclude", exclude);
-      const res = await api<NextQuestionResponse>(`/questions/next?${q}`);
+      // read the id before any await: React may run this twice at mount, and both runs must agree
+      const want = retry.current;
+      const [res, again] = await Promise.all([
+        api<NextQuestionResponse>(`/questions/next?${q}`),
+        want ? api<Omit<NonNullable<NextQuestionResponse["question"]>, "mode">>(`/questions/${want}`).catch(() => null) : null,
+      ]);
+      if (want) {
+        retry.current = null;
+        router.replace(`/reading/${category}`);
+        if (again && again.category === category) { res.question = { ...again, mode: again.lastResult ? "review" : "new" }; res.notice = null; }
+      }
       setData(res);
       setAnswers(Array(res.question?.itemCount ?? 0).fill(null));
       setActive(0); setResult(null);
       topRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
     } catch { setError("Gagal memuat soal. Periksa koneksi lalu coba lagi."); }
     setBusy(false);
-  }, [category]);
+  }, [category, router]);
 
   useEffect(() => { void load(); }, [load]);
 
