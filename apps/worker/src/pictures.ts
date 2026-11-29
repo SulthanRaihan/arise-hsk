@@ -96,7 +96,7 @@ for (const r of (check.data as { items: { index: number; fits: boolean; scene: s
       author: p.user.name, authorUrl: `${p.user.links.html}?${UTM}`, photoUrl: `${p.links.html}?${UTM}`,
     },
   };
-  const answerKey: PictureKey = { sample: r.sample, samplePinyin: r.samplePinyin, sampleTranslation: r.sampleTranslation, scene: r.scene };
+  const answerKey: PictureKey = { sample: r.sample.replace(/[,?!;:]/g, (c) => ({ ",": "，", "?": "？", "!": "！", ";": "；", ":": "：" })[c]!), samplePinyin: r.samplePinyin, sampleTranslation: r.sampleTranslation, scene: r.scene };
   console.log(`  ✓ ${f.word.hanzi} — ${r.sample}`);
   if (opt.dry) { saved++; continue; }
   await db.insert(question).values({ category: "writing_picture", payload, answerKey, itemCount: 1, vocabIds: [f.word.id], sourceModel: llm.name });
