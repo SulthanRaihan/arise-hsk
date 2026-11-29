@@ -13,13 +13,15 @@ The full product spec is the PRD (`../caffe-design-quizzone/Arise — PRD & Desa
 | 1. docker-compose: Postgres 16 + daily backup | done |
 | 2. Monorepo, Better Auth, vocabulary seed | done — HSK 4 + 4A lesson words have Indonesian meanings, 2 examples, usage note |
 | 3. Flashcards + ts-fsrs, XP, streak, daily goal | done (web) — see "Flashcards" below |
-| 4–7. Question bank, Reading, Writing, leaderboards, mobile | later |
+| 4. Question bank + Reading (5 types, quota, report) | done (web) — nightly pg-boss job comes with the server deploy |
+| 5–7. Writing, leaderboards, mobile | later |
 
 ## Layout
 
 ```
 apps/web         Next.js 16 — login, home, flashcards; /api/* proxied to the API (same origin)
 apps/api         Hono + Better Auth — REST under /api/v1, auth under /api/auth
+apps/worker      question generator (claude -p, owner only) + validation pipeline
 packages/db      Drizzle schema, migrations, vocabulary seed
 packages/shared  rules in one file (XP, quota, tiers, categories) + zod schemas
 infra/backup     daily pg_dump script
@@ -62,6 +64,26 @@ R reshuffle · Home/End · Esc back.
 Lesson data: `packages/db/data/hsk4a-lessons.ts`, typed from the book's 词语表 (pp. 120–126). Words marked `*`
 (beyond the syllabus) that the syllabus data lacks are added with `hsk_level = 0` so lesson decks are complete;
 they appear only in lesson decks.
+
+## Reading question bank (`pnpm bank:generate`)
+
+Questions are made ahead of time by the owner, never on a user's request:
+
+```bash
+pnpm bank:generate --category all --count 6            # every reading type
+pnpm bank:generate --category reading_p3 --count 10    # one type
+pnpm bank:generate --category reading_p2_short --count 2 --dry   # print, save nothing
+```
+
+Each question passes, in order: zod shape → structure and length rules of the official 样卷 (one gap per
+item, distractor unused, P3 never in A-B-C-D order, text lengths) → HSK 1–4 vocabulary check (characters
+outside every HSK 1–4 word, ≤ 2%) → blind solve (Claude answers without the key; any disagreement or doubt
+rejects it). Rejections are retried up to 3 rounds with the reasons fed back. Answer letters and option order
+are shuffled by code, not by the model.
+
+Serving (API): 10 new items per category per day, counted per item; then 30% unseen / 70% review (last
+answered wrong first). XP: 2 per correct item, once per question per day. 2 reports pull a question
+(`status = flagged`).
 
 ## Vocabulary content (`pnpm db:enrich`)
 

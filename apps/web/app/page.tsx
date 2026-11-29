@@ -21,12 +21,11 @@ function Home() {
             <b>Flashcard</b>
             <small>Hafal kosakata HSK 4 dengan pengulangan berjarak</small>
           </Link>
-          <div className="tile soon" aria-disabled="true">
-            <span className="tag">SEGERA</span>
+          <Link href="/reading" className="tile read sticker">
             <span className="big">读</span>
             <b>Reading</b>
             <small>5 tipe soal format 样卷 resmi</small>
-          </div>
+          </Link>
           <div className="tile soon" aria-disabled="true">
             <span className="tag">SEGERA</span>
             <span className="big">写</span>

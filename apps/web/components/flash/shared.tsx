@@ -85,8 +85,8 @@ export function useHotkeys(handler: (e: KeyboardEvent) => void) {
       if (e.detail > 0) (e.target as HTMLElement | null)?.closest<HTMLElement>("button")?.blur();
     };
     window.addEventListener("keydown", onKey);
-    window.addEventListener("click", onClick);
-    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("click", onClick); };
+    window.addEventListener("click", onClick, true); // capture: runs even when a handler stops propagation
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("click", onClick, true); };
   }, []);
 }
 

@@ -6,6 +6,7 @@ import { auth, type Session } from "./auth.ts";
 import { trustedOrigins } from "./env.ts";
 import { cardRoutes } from "./routes/cards.ts";
 import { meRoutes } from "./routes/me.ts";
+import { questionRoutes } from "./routes/questions.ts";
 import { vocabRoutes } from "./routes/vocab.ts";
 
 export type AppEnv = { Variables: { user: Session["user"]; session: Session["session"] } };
@@ -32,6 +33,7 @@ v1.use("*", async (c, next) => {
 v1.route("/", meRoutes);
 v1.route("/", vocabRoutes);
 v1.route("/", cardRoutes);
+v1.route("/", questionRoutes);
 v1.doc("/openapi.json", { openapi: "3.1.0", info: { title: "Arise API", version: "0.1.0" } });
 app.route("/api/v1", v1);
 

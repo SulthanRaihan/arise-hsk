@@ -22,6 +22,11 @@ export function Header() {
           <i style={{ width: `${pct}%` }} />
           <span>{me ? `${me.xpToday}/${me.dailyGoal} XP` : "…"}</span>
         </span>
+        <Link href="/profile" className="circle-btn sticker" aria-label="Profil" title={me ? `Profil (${me.username})` : "Profil"} style={{ textDecoration: "none" }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#000" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+          </svg>
+        </Link>
         <button
           className="circle-btn sticker"
           aria-label="Keluar"

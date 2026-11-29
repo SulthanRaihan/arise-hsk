@@ -1,0 +1,51 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { CATEGORY_INFO } from "@arise/shared";
+import { Header } from "@/components/Header";
+import { MeProvider } from "@/components/Me";
+import { api, type ReadingSummary } from "@/lib/api";
+
+function Reading() {
+  const [data, setData] = useState<ReadingSummary | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    api<ReadingSummary>("/questions/summary").then(setData).catch(() => setError("Gagal memuat. Muat ulang halaman."));
+  }, []);
+
+  return (
+    <main className="page">
+      <div className="grid-bg" />
+      <Header />
+      <div className="setup rise">
+        <h1 className="setup-title">Reading <span className="han">阅读</span></h1>
+        <p className="mode-note">Format sama dengan 样卷 HSK 4 resmi. Tiap tipe dapat 10 soal baru per hari (dihitung per nomor), sisanya ulangan. Setiap nomor benar +2 XP.</p>
+        <div className="rd-cats">
+          {(data?.categories ?? []).map((c) => {
+            const i = CATEGORY_INFO[c.category];
+            const pct = Math.min(100, (c.quotaUsed / c.quotaLimit) * 100);
+            return (
+              <Link key={c.category} href={`/reading/${c.category}`} className="rd-cat sticker">
+                <span className="rd-cat-no">{i.numbers}</span>
+                <span className="rd-cat-zh han">{i.zh}</span>
+                <b>{i.title}</b>
+                <small>{i.about}</small>
+                <span className="rd-cat-bar" title={`Soal baru hari ini ${c.quotaUsed}/${c.quotaLimit}`}><i style={{ width: `${pct}%` }} /></span>
+                <span className="rd-cat-meta">
+                  <span>Hari ini {Math.min(c.quotaUsed, c.quotaLimit)}/{c.quotaLimit}</span>
+                  <span>{c.unseen} soal belum dikerjakan</span>
+                  {c.accuracy != null && <span>Akurasi {Math.round(c.accuracy * 100)}%</span>}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+        <p className="deck-info">{error || (!data ? "Memuat…" : " ")}</p>
+      </div>
+    </main>
+  );
+}
+
+export default function Page() {
+  return <MeProvider><Reading /></MeProvider>;
+}

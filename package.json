@@ -17,7 +17,8 @@
     "db:seed": "pnpm --filter @arise/db seed",
     "db:studio": "pnpm --filter @arise/db studio",
     "db:lessons": "pnpm --filter @arise/db lessons --",
-    "db:enrich": "pnpm --filter @arise/db enrich --"
+    "db:enrich": "pnpm --filter @arise/db enrich --",
+    "bank:generate": "pnpm --filter @arise/worker generate --"
   },
   "devDependencies": {
     "turbo": "^2.11.13",

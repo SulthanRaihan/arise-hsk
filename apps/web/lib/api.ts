@@ -1,3 +1,5 @@
+import type { ReadingCategory } from "@arise/shared";
+
 /** Thin client for /api/v1 (cookies are first-party thanks to the same-origin proxy). */
 export class ApiError extends Error {
   constructor(public status: number, public code: string) { super(code); }
@@ -53,3 +55,25 @@ export type DecksResponse = {
 };
 export type CardStatus = "new" | "learning" | "review" | "weak";
 export type BrowseResponse = { cards: { vocab: Vocab; status: CardStatus }[] };
+
+/* ---------- reading ---------- */
+export type Letter = "A" | "B" | "C" | "D" | "E" | "F";
+export type ReadingQuestion = {
+  id: string; category: ReadingCategory; payload: unknown; itemCount: number;
+  mode: "new" | "review"; lastResult: { correct: number; total: number; at: string } | null;
+};
+export type NextQuestionResponse = {
+  question: ReadingQuestion | null;
+  quota: { used: number; limit: number };
+  unseen: number;
+  notice: "quota_done" | "bank_empty" | "nothing" | null;
+};
+export type AnswerResult = {
+  items: { answer: Letter; given: Letter | null; correct: boolean; explanation: string }[];
+  correct: number; total: number; firstAttempt: boolean;
+  xp: ReviewResponse["xp"];
+  quota: { used: number; limit: number };
+};
+export type ReadingSummary = {
+  categories: { category: ReadingCategory; questions: number; unseen: number; quotaUsed: number; quotaLimit: number; attempts: number; accuracy: number | null }[];
+};
