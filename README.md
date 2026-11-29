@@ -1,7 +1,7 @@
 # 升 Arise
 
 HSK 4 (HSK 3.0) practice for a small group: flashcards with spaced repetition, Reading and Writing
-questions in the official 样卷 format, XP, streaks and weekly leagues (Bronze → Legend, one ladder
+questions in the official 样卷 format, XP, streaks and weekly leagues (Bronze → Crown, one ladder
 each for Flashcard, Reading and Writing).
 
 The full product spec is the PRD (`../caffe-design-quizzone/Arise — PRD & Desain Teknis MVP rev.pdf`).
@@ -109,7 +109,7 @@ Picture questions: create a free app at https://unsplash.com/developers, put its
 
 ## Leagues
 
-One ladder per track (Flashcard, Reading, Writing), 8 tiers from Perunggu to Legenda. Everyone in the same
+One ladder per track (Flashcard, Reading, Writing), 8 tiers from Perunggu to Mahkota (Crown). Everyone in the same
 tier and track competes for a week (Monday 00:00, `DEFAULT_TIMEZONE`). Weekly XP = the track's XP + the
 daily-goal bonus. At the end: top 3 move up and earn a medal, bottom 2 move down (only in groups of 5+,
 never from Perunggu), anyone with 0 XP stays. The worker settles each week on Monday and catches up on

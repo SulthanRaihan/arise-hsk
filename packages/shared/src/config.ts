@@ -65,14 +65,15 @@ export const QUOTA = {
  * Counts are tuned for a small group (5–20 people) instead of the prototype's 30-player leagues.
  */
 export const TIERS = [
+  // lowest → highest
   { id: "bronze", name: { en: "Bronze", id: "Perunggu" } },
   { id: "silver", name: { en: "Silver", id: "Perak" } },
   { id: "gold", name: { en: "Gold", id: "Emas" } },
   { id: "platinum", name: { en: "Platinum", id: "Platinum" } },
-  { id: "owl", name: { en: "Fiery Owl", id: "Burung Hantu Api" } },
   { id: "diamond", name: { en: "Diamond", id: "Berlian" } },
-  { id: "crown", name: { en: "Crown", id: "Mahkota" } },
+  { id: "owl", name: { en: "Fiery Owl", id: "Burung Hantu Api" } },
   { id: "legend", name: { en: "Legend", id: "Legenda" } },
+  { id: "crown", name: { en: "Crown", id: "Mahkota" } },
 ] as const;
 export type TierId = (typeof TIERS)[number]["id"];
 

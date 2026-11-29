@@ -34,7 +34,7 @@ function Home() {
           <Link href="/leaderboard" className="tile league sticker">
             <span className="big">榜</span>
             <b>Liga</b>
-            <small>Leaderboard mingguan, Perunggu → Legenda</small>
+            <small>Leaderboard mingguan, Perunggu → Mahkota</small>
           </Link>
         </div>
       </div>

@@ -5,20 +5,20 @@
  */
 import { TIERS } from "@arise/shared";
 
-const ART: { c1: string; c2: string; shape: "shield" | "hex" | "owl" | "gem" | "crown" | "legend"; marks?: number }[] = [
-  { c1: "#f3b98a", c2: "#a0582c", shape: "shield", marks: 1 },
-  { c1: "#f4f6fa", c2: "#8d97a8", shape: "shield", marks: 2 },
-  { c1: "#ffe27a", c2: "#e09a00", shape: "shield", marks: 3 },
-  { c1: "#c8fbf3", c2: "#2fa595", shape: "hex" },
-  { c1: "#ffd23a", c2: "#ff3d2e", shape: "owl" },
-  { c1: "#bfe8ff", c2: "#3d5bff", shape: "gem" },
-  { c1: "#ffe27a", c2: "#d98a00", shape: "crown" },
-  { c1: "#ff7a7f", c2: "#c4001a", shape: "legend" },
-];
+const ART: Record<string, { c1: string; c2: string; shape: "shield" | "hex" | "owl" | "gem" | "crown" | "legend"; marks?: number }> = {
+  bronze: { c1: "#f3b98a", c2: "#a0582c", shape: "shield", marks: 1 },
+  silver: { c1: "#f4f6fa", c2: "#8d97a8", shape: "shield", marks: 2 },
+  gold: { c1: "#ffe27a", c2: "#e09a00", shape: "shield", marks: 3 },
+  platinum: { c1: "#c8fbf3", c2: "#2fa595", shape: "hex" },
+  diamond: { c1: "#bfe8ff", c2: "#3d5bff", shape: "gem" },
+  owl: { c1: "#ffd23a", c2: "#ff3d2e", shape: "owl" },
+  legend: { c1: "#ff7a7f", c2: "#c4001a", shape: "legend" },
+  crown: { c1: "#ffe27a", c2: "#d98a00", shape: "crown" },
+};
 
 let gid = 0;
 export function badgeSvg(t: number, label: string): string {
-  const d = ART[t]!, g = `lbg${gid++}`;
+  const d = ART[TIERS[t]?.id ?? "bronze"]!, g = `lbg${gid++}`;
   const defs = `<defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${d.c1}"/><stop offset="1" stop-color="${d.c2}"/></linearGradient></defs>`;
   const S = `stroke="#000" stroke-width="4" stroke-linejoin="round"`;
   let body = "";

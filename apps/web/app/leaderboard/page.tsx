@@ -28,9 +28,9 @@ const TIER_NOTE = [
   "Sudah rutin latihan. Mulai ada zona turun kalau grupnya 5 orang atau lebih.",
   "Konsisten tiap minggu.",
   "Setengah jalan menuju puncak.",
-  "Burung hantu api: belajar sampai larut malam.",
   "Keras dan berkilau, sulit dikalahkan.",
-  "Hampir di puncak. Tinggal satu langkah lagi.",
+  "Burung hantu api: belajar sampai larut malam.",
+  "Para legenda. Tinggal satu langkah lagi ke Mahkota.",
   "Liga tertinggi. Tidak ada promosi lagi — pertahankan posisi 3 besar untuk medali.",
 ];
 const XP_SOURCE: Record<Track, string> = {
