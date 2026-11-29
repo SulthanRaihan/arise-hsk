@@ -2,6 +2,7 @@
 import { WithPinyin } from "@/components/WithPinyin";
 import { PenLine } from "lucide-react";
 import { Strokes } from "./Strokes";
+import { posLabel } from "@/lib/format";
 import { Volume2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CardStatus, DecksResponse, Direction, Vocab } from "@/lib/api";
@@ -174,7 +175,7 @@ export function CardView({ v, direction, flipped, onFlip, status, enter }: {
         <div className="fc-head">
           <div className="fc-hanzi sm">{v.hanzi}</div>
           <div className="fc-pinyin">{v.pinyin}</div>
-          {v.pos && <div className="fc-pos han">{v.pos}</div>}
+          {v.pos && <div className="fc-pos" title={posLabel(v.pos).long}>{posLabel(v.pos).short}</div>}
         </div>
         <div className="fc-meaning">
           {m.text}
