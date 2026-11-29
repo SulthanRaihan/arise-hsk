@@ -1,4 +1,5 @@
 "use client";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -8,6 +9,7 @@ import {
 import { useHotkeys } from "@/components/flash/shared";
 import { Header } from "@/components/Header";
 import { MeProvider, useMe } from "@/components/Me";
+import { miss, success } from "@/lib/fx";
 import { api, ApiError, type WritingFeedback, type WritingNext, type WritingSubmission } from "@/lib/api";
 
 const GRADER_NOTE: Record<WritingNext["grader"], string> = {
@@ -137,6 +139,7 @@ function Session({ category }: { category: WritingCategory }) {
       try {
         const s = await api<WritingSubmission>(`/writing/submissions/${id}`);
         setSub(s);
+        if (s.status === "graded") requestAnimationFrame(() => { const b = document.querySelector(".wr-banner"); if (b) (s.feedback?.verdict === "correct" ? success : s.feedback?.verdict === "wrong" ? miss : () => {})(b); });
         if (s.status === "queued" && Date.now() - started < 380_000) watch(id, started);
         else if (s.status === "graded" && s.feedback?.xp) {
           const { xp } = s.feedback;
@@ -175,7 +178,7 @@ function Session({ category }: { category: WritingCategory }) {
   return (
     <div className="rd-wrap">
       <div className="rd-top">
-        <Link href="/writing" className="circle-btn sticker" aria-label="Kembali (Esc)" title="Kembali (Esc)">←</Link>
+        <Link href="/writing" className="circle-btn sticker" aria-label="Kembali (Esc)" title="Kembali (Esc)"><ArrowLeft size={22} strokeWidth={2.6} /></Link>
         <div className="rd-title"><b>{info.title} <span className="han">{info.zh}</span></b><small>Soal {info.numbers} · {info.about}</small></div>
         {next && (
           <div className="rd-quota" title="Tugas baru hari ini">

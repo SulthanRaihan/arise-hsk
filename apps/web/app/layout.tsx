@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_SC, Silkscreen, Space_Grotesk } from "next/font/google";
+import { FxWire } from "@/components/FxWire";
 import "./globals.css";
 
 const grotesk = Space_Grotesk({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-grotesk" });
@@ -13,7 +14,7 @@ export const viewport: Viewport = { themeColor: "#ffb2d1", width: "device-width"
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id" className={`${grotesk.variable} ${pixel.variable} ${sc.variable}`}>
-      <body>{children}</body>
+      <body>{children}<FxWire /></body>
     </html>
   );
 }

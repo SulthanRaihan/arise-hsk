@@ -1,9 +1,11 @@
 "use client";
+import { X, PartyPopper } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Figma } from "@/components/Figma";
 import { useMe } from "@/components/Me";
 import { api, type DueCard, type DueResponse, type ReviewResponse } from "@/lib/api";
+import { success, swoosh } from "@/lib/fx";
 import { CardView, Keys, shuffled, speak, useHotkeys, type Settings } from "./shared";
 
 type Rating = 1 | 2 | 3 | 4;
@@ -78,6 +80,8 @@ export function Study({ settings, label, newCap, onExit, onMore, onBrowse }: {
     if (!card || !flipped || !queue) return;
     const vocabId = card.vocab.id;
     lastId.current = vocabId;
+    const stage = document.querySelector(".fc-stage");
+    if (stage) (rating >= 3 ? success : swoosh)(stage);
     setFlipped(false);
     setTurn((t) => t + 1);
     setStats((s) => ({ ...s, reviewed: s.reviewed + 1, good: s.good + (rating >= 3 ? 1 : 0), again: s.again + (rating === 1 ? 1 : 0) }));
@@ -97,7 +101,7 @@ export function Study({ settings, label, newCap, onExit, onMore, onBrowse }: {
           setPops((p) => [...p, { id, text: `+${gained + bonus} XP` }]);
           setTimeout(() => setPops((p) => p.filter((x) => x.id !== id)), 1000);
         }
-        if (bonus) { setToast(`Target harian tercapai! +${bonus} XP bonus 🎉`); setTimeout(() => setToast(null), 3200); }
+        if (bonus) { setToast(`Target harian tercapai! +${bonus} XP bonus`); setTimeout(() => setToast(null), 3200); }
       } catch { if (!unmounted.current) setError("Satu jawaban gagal tersimpan. Periksa koneksi."); }
     });
     if (!rest.length) chain.current = chain.current.then(load); // next batch (incl. cards still in learning) once saved
@@ -159,7 +163,7 @@ export function Study({ settings, label, newCap, onExit, onMore, onBrowse }: {
   return (
     <div className="session">
       <div className="fc-top">
-        <button className="circle-btn sticker" onClick={onExit} aria-label="Keluar sesi (Esc)" title="Keluar (Esc)">✕</button>
+        <button className="circle-btn sticker" onClick={onExit} aria-label="Keluar sesi (Esc)" title="Keluar (Esc)"><X size={22} strokeWidth={2.6} /></button>
         <div className="fc-progress" aria-label={`Progres ${stats.reviewed} dari ${total}`}><i style={{ width: `${(stats.reviewed / Math.max(1, total)) * 100}%` }} /></div>
         <span className="fc-count">{stats.reviewed}/{total}</span>
       </div>
@@ -187,7 +191,7 @@ export function Study({ settings, label, newCap, onExit, onMore, onBrowse }: {
       <Keys items={[["Spasi / ↑ ↓", "balik"], ["1–4", "nilai"], ["←", "lupa"], ["→", "bisa"], ["S", "suara"], ["Esc", "keluar"]]} />
 
       {pops.map((p) => <div key={p.id} className="xp-pop">{p.text}</div>)}
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {toast && <div className="toast" role="status"><PartyPopper size={18} strokeWidth={2.4} /> {toast}</div>}
     </div>
   );
 }

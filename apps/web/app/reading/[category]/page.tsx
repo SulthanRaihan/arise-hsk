@@ -1,9 +1,11 @@
 "use client";
+import { Flag, ArrowLeft, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CATEGORY_INFO, READING_CATEGORIES, type ReadingCategory } from "@arise/shared";
 import { useHotkeys } from "@/components/flash/shared";
+import { miss, success } from "@/lib/fx";
 import { Header } from "@/components/Header";
 import { MeProvider, useMe } from "@/components/Me";
 import { isGap, Question } from "@/components/reading/Question";
@@ -109,11 +111,13 @@ function Session({ category }: { category: ReadingCategory }) {
       const r = await api<AnswerResult>(`/questions/${q.id}/answer`, { method: "POST", json: { answers } });
       setResult(r);
       setData((d) => (d ? { ...d, quota: r.quota } : d));
+      // the card reacts: all right → slash + ズザッ, any wrong → a wobble
+      requestAnimationFrame(() => { const card = document.querySelector(".rd-card"); if (card) (r.correct === r.total ? success : miss)(card); });
       setStats((s) => ({ done: s.done + 1, correct: s.correct + r.correct, total: s.total + r.total }));
       patch({ xpToday: r.xp.xpToday, streakCurrent: r.xp.streak, xpTotal: r.xp.xpTotal });
       const gained = r.xp.gained + r.xp.bonus;
       if (gained > 0) { setPop(`+${gained} XP`); setTimeout(() => setPop(null), 1000); }
-      if (r.xp.bonus) showToast(`Target harian tercapai! +${r.xp.bonus} XP bonus 🎉`);
+      if (r.xp.bonus) showToast(`Target harian tercapai! +${r.xp.bonus} XP bonus`);
       else if (!r.firstAttempt && gained === 0 && r.correct > 0) showToast("Soal ini sudah dikerjakan hari ini — tidak dapat XP lagi.");
     } catch { setError("Jawaban gagal terkirim. Coba lagi."); }
     setBusy(false);
@@ -137,7 +141,7 @@ function Session({ category }: { category: ReadingCategory }) {
   return (
     <div className="rd-wrap" ref={topRef}>
       <div className="rd-top">
-        <Link href="/reading" className="circle-btn sticker" aria-label="Kembali (Esc)" title="Kembali (Esc)">←</Link>
+        <Link href="/reading" className="circle-btn sticker" aria-label="Kembali (Esc)" title="Kembali (Esc)"><ArrowLeft size={22} strokeWidth={2.6} /></Link>
         <div className="rd-title">
           <b>{info.title} <span className="han">{info.zh}</span></b>
           <small>Soal {info.numbers} · {info.about}</small>
@@ -182,7 +186,7 @@ function Session({ category }: { category: ReadingCategory }) {
           ) : (
             <button className="big-pill dark sticker" disabled={busy} onClick={() => load(q.id)} style={{ ["--shadow" as string]: "var(--blue)" }}>Soal berikutnya →</button>
           )}
-          <button className="pill" onClick={() => setReport(true)}>⚑ Laporkan soal</button>
+          <button className="pill" onClick={() => setReport(true)}><Flag size={16} strokeWidth={2.4} /> Laporkan soal</button>
         </div>
       )}
       <p className="err" role="alert">{data ? error : ""}</p>
@@ -195,7 +199,7 @@ function Session({ category }: { category: ReadingCategory }) {
 
       {report && q && <Report id={q.id} onClose={(msg) => { setReport(false); if (msg) showToast(msg); }} />}
       {pop && <div className="xp-pop">{pop}</div>}
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {toast && <div className="toast" role="status"><Sparkles size={18} strokeWidth={2.4} /> {toast}</div>}
     </div>
   );
 }

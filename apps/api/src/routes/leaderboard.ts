@@ -17,6 +17,7 @@ const WeekResponse = z.object({
   weekStart: z.string(), endsAt: z.string(), promoteTop: z.number(), demoteBottom: z.number(),
   entries: z.array(Entry),
   lastWeek: z.object({ weekStart: z.string(), rank: z.number(), of: z.number(), xp: z.number(), from: z.number(), to: z.number() }).nullable(),
+  tiers: z.array(z.object({ tier: z.number(), id: z.string(), players: z.number() })),
 });
 const AllResponse = z.object({ period: z.literal("all"), track: Track, entries: z.array(Entry) });
 
@@ -66,7 +67,11 @@ export const leaderboardRoutes = new OpenAPIHono<AppEnv>().openapi(
         .where(and(eq(leagueWeekTable.weekStart, last.weekStart), eq(leagueWeekTable.track, track), eq(leagueWeekTable.tier, last.tier)));
       lastWeek = { weekStart: String(last.weekStart), rank: last.finalRank, of: n, xp: last.xp, from: last.tier, to: last.newTier };
     }
+    const counts = await db.select({ tier: userLeague.tier, n: sql<number>`count(*)::int` }).from(userLeague)
+      .where(eq(userLeague.track, track)).groupBy(userLeague.tier);
+    const tiers = TIERS.map((t, i) => ({ tier: i, id: t.id, players: counts.find((c) => c.tier === i)?.n ?? 0 }));
     return c.json({
+      tiers,
       period: "week" as const, track, tier, tierId: TIERS[tier]?.id ?? "bronze",
       weekStart: w.weekStart, endsAt: w.end.toISOString(), promoteTop: LEAGUE.promoteTop, demoteBottom: LEAGUE.demoteBottom,
       entries: ranked.map((r) => ({ rank: r.rank, name: r.name, avatarUrl: r.avatarUrl, xp: r.xp, you: r.userId === me, zone: r.zone, medals: medals.get(r.userId) ?? 0 })),

@@ -1,4 +1,5 @@
 "use client";
+import { Flame } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut } from "@/lib/auth-client";
@@ -16,7 +17,7 @@ export function Header() {
       </Link>
       <div className="right">
         <span className={`stat ${me && me.streakCurrent === 0 ? "off" : ""}`} title="Streak harian">
-          <span className="flame" aria-hidden="true">🔥</span>{me?.streakCurrent ?? "–"}
+          <Flame className="flame" aria-hidden="true" strokeWidth={2.4} />{me?.streakCurrent ?? "–"}
         </span>
         <span className={`goal ${pct >= 100 ? "done" : ""}`} title="Target harian">
           <i style={{ width: `${pct}%` }} />

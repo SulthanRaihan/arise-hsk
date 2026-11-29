@@ -1,4 +1,5 @@
 "use client";
+import { X, Shuffle, ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type BrowseResponse } from "@/lib/api";
 import { CardView, Keys, shuffled, speak, useHotkeys, type Settings } from "./shared";
@@ -99,7 +100,7 @@ export function Browse({ settings, label, onExit, onStudy }: {
   return (
     <div className="session">
       <div className="fc-top">
-        <button className="circle-btn sticker" onClick={onExit} aria-label="Keluar (Esc)" title="Keluar (Esc)">✕</button>
+        <button className="circle-btn sticker" onClick={onExit} aria-label="Keluar (Esc)" title="Keluar (Esc)"><X size={22} strokeWidth={2.6} /></button>
         <input className="fc-slider" type="range" min={1} max={n} value={Math.min(pos + 1, n)} aria-label="Posisi kartu"
           onChange={(e) => go(Number(e.target.value) - 1)} onKeyDown={(e) => e.stopPropagation()} />
         <span className="fc-count">{Math.min(pos + 1, n)}/{n}</span>
@@ -109,7 +110,7 @@ export function Browse({ settings, label, onExit, onStudy }: {
       </div>
 
       <div className="browse-row">
-        <button className="circle-btn nav sticker" onClick={() => go(pos - 1)} disabled={pos === 0} aria-label="Sebelumnya (←)" title="Sebelumnya (←)">←</button>
+        <button className="circle-btn nav sticker" onClick={() => go(pos - 1)} disabled={pos === 0} aria-label="Sebelumnya (←)" title="Sebelumnya (←)"><ArrowLeft size={22} strokeWidth={2.6} /></button>
         <div className="fc-stage"
           onTouchStart={(e) => { const t = e.touches[0]!; touch.current = { x: t.clientX, y: t.clientY }; }}
           onTouchEnd={(e) => {
@@ -127,17 +128,17 @@ export function Browse({ settings, label, onExit, onStudy }: {
               <p className="deck-info">Kamu sudah melihat {n} kartu di <b>{label}</b>.</p>
               <div className="stats-row">
                 <button className="big-pill sticker" onClick={() => go(0)}>Ulang dari awal</button>
-                <button className="big-pill sticker" onClick={() => reshuffle(true)}>🔀 Acak lagi</button>
+                <button className="big-pill sticker" onClick={() => reshuffle(true)}><Shuffle size={18} strokeWidth={2.4} /> Acak lagi</button>
                 <button className="big-pill dark sticker" style={{ ["--shadow" as string]: "var(--blue)" }} onClick={onStudy}>Hafalkan deck ini</button>
               </div>
             </div>
           )}
         </div>
-        <button className="circle-btn nav sticker" onClick={() => go(pos + 1)} disabled={pos >= n} aria-label="Berikutnya (→)" title="Berikutnya (→)">→</button>
+        <button className="circle-btn nav sticker" onClick={() => go(pos + 1)} disabled={pos >= n} aria-label="Berikutnya (→)" title="Berikutnya (→)"><ArrowRight size={22} strokeWidth={2.6} /></button>
       </div>
 
       <div className="browse-tools">
-        <button className="chip" aria-pressed={isShuffled} onClick={() => reshuffle(!isShuffled)} title="Acak (R)">🔀 {isShuffled ? "Acak" : "Urut"}</button>
+        <button className="chip" aria-pressed={isShuffled} onClick={() => reshuffle(!isShuffled)} title="Acak (R)"><Shuffle size={16} strokeWidth={2.4} /> {isShuffled ? "Acak" : "Urut"}</button>
         {item && <button className="chip" onClick={() => setFlipped((f) => !f)}>{flipped ? "Sembunyikan jawaban" : "Lihat jawaban"}</button>}
         <button className="chip" onClick={onStudy}>Hafalkan deck ini</button>
       </div>

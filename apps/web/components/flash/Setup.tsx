@@ -1,4 +1,5 @@
 "use client";
+import { Shuffle, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, type DecksResponse, type DeckStat } from "@/lib/api";
 import { deckLabel, Keys, useHotkeys, type Settings } from "./shared";
@@ -24,6 +25,14 @@ export function Setup({ settings, set, onStart }: {
   const [decks, setDecks] = useState<DecksResponse | null>(null);
   const [error, setError] = useState("");
   const kind = deck.split(":")[0] as Kind;
+  // pages / lessons picked for this practice (one or more)
+  const picked = new Set((deck.split(":")[1] ?? "").split(",").map(Number).filter((n) => n > 0));
+  const toggle = (k: "lesson" | "page", n: number) => {
+    const next = new Set(picked);
+    if (next.has(n)) { if (next.size > 1) next.delete(n); } else next.add(n);
+    set({ deck: `${k}:${[...next].sort((a, b) => a - b).join(",")}` });
+  };
+  const pickAll = (k: "lesson" | "page", ns: number[]) => set({ deck: `${k}:${ns.join(",")}` });
 
   useEffect(() => {
     let live = true;
@@ -40,13 +49,14 @@ export function Setup({ settings, set, onStart }: {
     else if (k === "page") set({ deck: "page:1" });
     else set({ deck: k });
   };
+  const sum = (xs: DeckStat[]): DeckStat => xs.reduce((a, x) => ({ total: a.total + x.total, seen: a.seen + x.seen, due: a.due + x.due }), { total: 0, seen: 0, due: 0 });
 
   // what this deck has for a spaced-repetition session right now
   const stat: DeckStat | null = !decks ? null
     : kind === "all" ? decks.all
     : kind === "weak" ? { total: decks.weak.total, seen: decks.weak.total, due: decks.weak.total }
-    : kind === "lesson" ? decks.lessons.find((l) => `lesson:${l.lesson}` === deck) ?? null
-    : decks.pages.find((p) => `page:${p.page}` === deck) ?? null;
+    : kind === "lesson" ? sum(decks.lessons.filter((l) => picked.has(l.lesson)))
+    : sum(decks.pages.filter((p) => picked.has(p.page)));
   const newLeftToday = decks ? Math.max(0, decks.newPerDay - decks.newIntroducedToday) : 0;
   const unseen = stat && kind !== "weak" ? stat.total - stat.seen : 0;
   const newAvail = Math.min(newLeftToday, unseen);
@@ -91,10 +101,18 @@ export function Setup({ settings, set, onStart }: {
         ))}
       </div>
 
+      {(kind === "lesson" || kind === "page") && decks && (
+        <div className="pick-bar">
+          <span>Pilih satu atau beberapa {kind === "lesson" ? "pelajaran" : "halaman"} — semuanya digabung jadi satu latihan.</span>
+          <button className="chip small" onClick={() => pickAll(kind, kind === "lesson" ? decks.lessons.map((l) => l.lesson) : decks.pages.map((p) => p.page))}>Pilih semua</button>
+          <button className="chip small" onClick={() => set({ deck: `${kind}:${Math.min(...picked)}` })} disabled={picked.size < 2}>Satu saja</button>
+        </div>
+      )}
       {kind === "lesson" && (
         <div className="deck-grid lessons">
           {(decks?.lessons ?? []).map((l) => (
-            <button key={l.lesson} className="deck-tile" aria-pressed={deck === `lesson:${l.lesson}`} onClick={() => set({ deck: `lesson:${l.lesson}` })}>
+            <button key={l.lesson} className="deck-tile" aria-pressed={picked.has(l.lesson)} onClick={() => toggle("lesson", l.lesson)}>
+              <span className="dt-check" aria-hidden="true" />
               <span className="dt-n">{l.lesson}</span>
               <span className="dt-zh han">{l.zh}</span>
               <span className="dt-sub">{l.id}</span>
@@ -107,8 +125,9 @@ export function Setup({ settings, set, onStart }: {
       {kind === "page" && (
         <div className="deck-grid pages">
           {(decks?.pages ?? []).map((p) => (
-            <button key={p.page} className="deck-tile" aria-pressed={deck === `page:${p.page}`} onClick={() => set({ deck: `page:${p.page}` })}
+            <button key={p.page} className="deck-tile" aria-pressed={picked.has(p.page)} onClick={() => toggle("page", p.page)}
               title={`Halaman ${p.page}: ${p.from} – ${p.to}`}>
+              <span className="dt-check" aria-hidden="true" />
               <span className="dt-n">{p.page}</span>
               <span className="dt-zh han">{p.from}–{p.to}</span>
               <span className="dt-meta">{p.total} kata{mode === "srs" && p.due > 0 && <b className="dt-due">{p.due}</b>}</span>
@@ -119,8 +138,8 @@ export function Setup({ settings, set, onStart }: {
       )}
 
       <div className="chips">
-        <button className="chip" aria-pressed={shuffle} onClick={() => set({ shuffle: !shuffle })}>🔀 Acak urutan</button>
-        <button className="chip" aria-pressed={autoSpeak} onClick={() => set({ autoSpeak: !autoSpeak })}>🔊 Suara otomatis</button>
+        <button className="chip" aria-pressed={shuffle} onClick={() => set({ shuffle: !shuffle })}><Shuffle size={16} strokeWidth={2.4} /> Acak urutan</button>
+        <button className="chip" aria-pressed={autoSpeak} onClick={() => set({ autoSpeak: !autoSpeak })}><Volume2 size={16} strokeWidth={2.4} /> Suara otomatis</button>
       </div>
 
       <div className="start-box">
@@ -134,7 +153,7 @@ export function Setup({ settings, set, onStart }: {
             </button>
           ) : (
             <button className="big-pill dark sticker" disabled={!canStart} onClick={() => onStart(label)} style={{ ["--shadow" as string]: "var(--blue)" }}>
-              {!stat ? "Memuat…" : mode === "srs" && srsEmpty ? (kind === "weak" ? "Belum ada kata lemah" : "Selesai untuk sekarang 🎉") : mode === "srs" ? "Mulai hafalan" : "Mulai jelajah"}
+              {!stat ? "Memuat…" : mode === "srs" && srsEmpty ? (kind === "weak" ? "Belum ada kata lemah" : "Selesai untuk sekarang") : mode === "srs" ? "Mulai hafalan" : "Mulai jelajah"}
             </button>
           )}
           {mode === "srs" && srsEmpty && stat && stat.total > 0 && (

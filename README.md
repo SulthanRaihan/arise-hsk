@@ -58,7 +58,8 @@ Two modes, both with the same decks and a shuffle switch:
 - **Jelajah** — read a deck like a book (forward/back, swipe on phones). Changes no schedule and gives no XP.
 
 Decks: all HSK 4 (syllabus order), New HSK Course 4A lessons 1–10, the 21 pages of the vocabulary PDF
-(48 words a page, syllabus order — computed, not stored), and weak words (forgotten ≥2×).
+(48 words a page, syllabus order — computed, not stored), and weak words (forgotten ≥2×). Several lessons
+or pages can be picked together into one practice (`lesson:2,5` / `page:1,3,4`).
 
 Shortcuts: Space / ↑ ↓ flip · ← → previous/next (Jelajah) or Lupa/Bisa (Hafalan) · 1–4 rate · S audio ·
 R reshuffle · Home/End · Esc back.
@@ -146,6 +147,9 @@ and take a backup before big updates.
 Friends reach the server through Tailscale or a Cloudflare Tunnel; no router ports are opened.
 
 ## Data sources and credits
+
+- UI effects: [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx) (MIT), vendored in
+  `apps/web/public/sakuga-vfx/` and driven from `apps/web/lib/fx.ts`. Icons: [Lucide](https://lucide.dev) (ISC).
 
 - Vocabulary: [hsk-3.0-vocabulary-dataset](https://github.com/uranbekanarbaev/hsk-3.0-vocabulary-dataset)
   (transcription of the HSK syllabus, Nov 2025, © Center for Language Education and Cooperation).

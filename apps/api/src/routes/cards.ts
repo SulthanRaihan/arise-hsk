@@ -20,8 +20,8 @@ function preview(card: Card, now: Date) {
   return { 1: p[1].card.due.toISOString(), 2: p[2].card.due.toISOString(), 3: p[3].card.due.toISOString(), 4: p[4].card.due.toISOString() };
 }
 
-const Deck = z.string().regex(/^(all|weak|lesson:\d{1,2}|page:\d{1,2})$/).default("all")
-  .openapi({ description: "all (HSK 4, syllabus order) | weak | lesson:<1–10> (New HSK Course 4A) | page:<1–21> (vocabulary PDF)" });
+const Deck = z.string().regex(/^(all|weak|lesson:\d{1,2}(,\d{1,2}){0,20}|page:\d{1,2}(,\d{1,2}){0,30})$/).default("all")
+  .openapi({ description: "all (HSK 4, syllabus order) | weak | lesson:<n>[,<n>…] (New HSK Course 4A, 1–10) | page:<n>[,<n>…] (vocabulary PDF, 1–21)" });
 const Bool = z.enum(["0", "1", "true", "false"]).optional().transform((v) => v === "1" || v === "true");
 
 const DueQuery = z.object({
@@ -64,17 +64,20 @@ const ReviewResponse = z.object({
 });
 
 /** syllabus HSK 4 words numbered in order; the vocabulary PDF puts 48 of them on each page */
-const pageOf = (n: number) => sql`${vocab.id} in (select id from (
+/** one or more pages/lessons in a single practice deck */
+const list = (ns: number[]) => sql.join(ns.map((n) => sql`${n}`), sql`, `);
+const pageOf = (ns: number[]) => sql`${vocab.id} in (select id from (
   select id, (row_number() over (order by id) - 1) / ${FLASHCARD.pdfPageSize} + 1 as pg from vocab where hsk_level = 4
-) p where p.pg = ${n})`;
-const lessonOf = (n: number) =>
-  sql`${vocab.id} in (select vocab_id from ${vocabLesson} where book = ${FLASHCARD.book} and lesson = ${n})`;
+) p where p.pg in (${list(ns)}))`;
+const lessonOf = (ns: number[]) =>
+  sql`${vocab.id} in (select vocab_id from ${vocabLesson} where book = ${FLASHCARD.book} and lesson in (${list(ns)}))`;
 
 function deckFilter(deck: string): { vocabCond: SQL | undefined; weakOnly: boolean } {
   if (deck === "weak") return { vocabCond: undefined, weakOnly: true };
-  const [kind, n] = deck.split(":");
-  if (kind === "lesson") return { vocabCond: lessonOf(Number(n)), weakOnly: false };
-  if (kind === "page") return { vocabCond: pageOf(Number(n)), weakOnly: false };
+  const [kind, rest = ""] = deck.split(":");
+  const ns = [...new Set(rest.split(",").map(Number).filter((n) => n > 0))];
+  if (kind === "lesson") return { vocabCond: lessonOf(ns), weakOnly: false };
+  if (kind === "page") return { vocabCond: pageOf(ns), weakOnly: false };
   return { vocabCond: eq(vocab.hskLevel, 4), weakOnly: false };
 }
 

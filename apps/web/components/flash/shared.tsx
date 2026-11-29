@@ -1,4 +1,5 @@
 "use client";
+import { Volume2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CardStatus, DecksResponse, Direction, Vocab } from "@/lib/api";
 
@@ -30,16 +31,35 @@ export function useSettings() {
   return [s, set] as const;
 }
 
+/** "1,2,3,5" → "1–3, 5" */
+const ranges = (ns: number[]) => {
+  const out: string[] = [];
+  for (let i = 0; i < ns.length; i++) {
+    let j = i;
+    while (j + 1 < ns.length && ns[j + 1] === ns[j]! + 1) j++;
+    out.push(j > i + 1 ? `${ns[i]}–${ns[j]}` : j === i + 1 ? `${ns[i]}, ${ns[j]}` : `${ns[i]}`);
+    i = j;
+  }
+  return out.join(", ");
+};
+
 export function deckLabel(deck: Deck, decks?: DecksResponse | null) {
-  const [kind, n] = deck.split(":");
+  const [kind, rest = ""] = deck.split(":");
+  const ns = rest.split(",").map(Number).filter((n) => n > 0).sort((a, b) => a - b);
   if (kind === "weak") return "Kata lemah";
   if (kind === "lesson") {
-    const l = decks?.lessons.find((x) => x.lesson === Number(n));
-    return `Pelajaran ${n}${l ? ` · ${l.zh}` : ""}`;
+    if (ns.length === 1) {
+      const l = decks?.lessons.find((x) => x.lesson === ns[0]);
+      return `Pelajaran ${ns[0]}${l ? ` · ${l.zh}` : ""}`;
+    }
+    return ns.length === 10 ? "Semua pelajaran 4A" : `Pelajaran ${ranges(ns)}`;
   }
   if (kind === "page") {
-    const p = decks?.pages.find((x) => x.page === Number(n));
-    return `Halaman ${n}${p ? ` · ${p.from}–${p.to}` : ""}`;
+    if (ns.length === 1) {
+      const p = decks?.pages.find((x) => x.page === ns[0]);
+      return `Halaman ${ns[0]}${p ? ` · ${p.from}–${p.to}` : ""}`;
+    }
+    return ns.length === 21 ? "Semua halaman (1–21)" : `Halaman ${ranges(ns)}`;
   }
   return "Semua HSK 4";
 }
@@ -151,7 +171,7 @@ export function CardView({ v, direction, flipped, onFlip, status, enter }: {
               <div key={i} className="ex">
                 <div className="zh">
                   {ex.zh}
-                  <button className="ex-speak" aria-label="Dengarkan kalimat" onClick={(e) => { e.stopPropagation(); speak(ex.zh); }}>🔊</button>
+                  <button className="ex-speak" aria-label="Dengarkan kalimat" onClick={(e) => { e.stopPropagation(); speak(ex.zh); }}><Volume2 size={15} strokeWidth={2.4} /></button>
                 </div>
                 {ex.pinyin && <div className="muted">{ex.pinyin}</div>}
                 {ex.translationId && <div>{ex.translationId}</div>}
