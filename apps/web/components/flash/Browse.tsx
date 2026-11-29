@@ -139,7 +139,7 @@ export function Browse({ settings, label, onExit, onStudy }: {
 
       <div className="browse-tools">
         <button className="chip" aria-pressed={isShuffled} onClick={() => reshuffle(!isShuffled)} title="Acak (R)"><Shuffle size={16} strokeWidth={2.4} /> {isShuffled ? "Acak" : "Urut"}</button>
-        {item && <button className="chip" onClick={() => setFlipped((f) => !f)}>{flipped ? "Sembunyikan jawaban" : "Lihat jawaban"}</button>}
+        {item && <button className="chip flip-chip" onClick={() => setFlipped((f) => !f)}>{flipped ? "Sembunyikan jawaban" : "Lihat jawaban"}</button>}
         <button className="chip" onClick={onStudy}>Hafalkan deck ini</button>
       </div>
       <Keys items={[["← →", "sebelum / berikut"], ["Spasi / ↑ ↓", "balik"], ["R", "acak ulang"], ["S", "suara"], ["Esc", "keluar"]]} />

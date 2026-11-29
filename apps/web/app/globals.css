@@ -156,7 +156,10 @@ a { color: inherit; }
   border: 3px solid #000; border-radius: 28px; background: #fff; box-shadow: 8px 10px 0 #000;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 26px; text-align: center; overflow: hidden;
 }
-.fc-face.back { transform: rotateY(180deg); justify-content: flex-start; padding-top: 22px; overflow-y: auto; gap: 8px; }
+.fc-face.back { transform: rotateY(180deg); justify-content: flex-start; padding-top: 22px; padding-bottom: 30px; overflow-y: auto; gap: 8px;
+  scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+.fc-face.back::-webkit-scrollbar { display: none; }
 .fc-head { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .fc-tags { position: absolute; top: 16px; left: 18px; display: flex; gap: 6px; }
 .badge { font: 700 11px var(--font-pixel); padding: 4px 10px; border-radius: 100px; background: var(--pink); border: 2px solid #000; }
@@ -432,35 +435,122 @@ a { color: inherit; }
 .tile.league { background: #c9d4ff; --shadow: var(--pink-100); }
 
 @media (max-width: 720px) {
-  .tiles { grid-template-columns: 1fr; width: min(360px, 100%); }
-  .tile { min-height: 110px; }
-  .topbar { padding: 12px; }
-  .goal { width: 86px; }
-  .ratings { gap: 6px; }
-  .rate { font-size: 14px; padding: 8px 2px; border-radius: 14px; }
-  .fc-stage { aspect-ratio: 3 / 3.6; }
-  .browse-row { gap: 0; }
-  .browse-row .nav { display: none; }
-  .keys { display: none; }
-  .setup-title { font-size: 28px; }
+  /* header: compact, logo keeps its size */
+  .topbar { padding: 10px 12px; gap: 8px; }
+  .topbar > a:first-child { width: 86px !important; flex: none; }
+  .topbar .right { gap: 6px; }
+  .stat { height: 38px; padding: 0 11px; font-size: 14px; gap: 5px; }
+  .stat .flame { width: 16px; height: 16px; }
+  .goal { width: 78px; height: 38px; font-size: 12px; }
+  .topbar .circle-btn { width: 38px; height: 38px; }
+  .topbar .circle-btn svg { width: 18px; height: 18px; }
+
+  /* home: smaller logo, two-column tiles */
+  .center { padding: 12px 14px 40px; gap: 16px; }
+  .center > .logo { width: min(230px, 60vw) !important; }
+  .tiles { grid-template-columns: 1fr 1fr; width: 100%; gap: 12px; }
+  .tile { min-height: 0; padding: 14px 14px 16px; border-radius: 18px; gap: 4px; }
+  .tile .big { font-size: 32px; }
+  .tile b { font-size: 17px; }
+  .tile small { font-size: 12px; line-height: 1.35; }
+
+  /* setup pages */
+  .setup { padding: 4px 14px 48px; gap: 14px; }
+  .setup-title { font-size: 26px; }
+  .seg button { height: 38px; padding: 0 13px; font-size: 13px; white-space: nowrap; }
+  .mode-note { font-size: 12.5px; }
+  .deck-tabs { gap: 6px; }
+  .deck-tabs button { height: 38px; padding: 0 12px; font-size: 13px; }
+  .pick-bar span { flex-basis: 100%; min-width: 0; }
+  .deck-grid { gap: 8px; }
   .deck-grid.pages { grid-template-columns: repeat(3, 1fr); }
   .deck-grid.lessons { grid-template-columns: repeat(2, 1fr); }
-  .start-box { position: sticky; bottom: 0; z-index: 5; width: calc(100% + 40px); margin: 4px -20px -60px; padding: 12px 16px 18px;
+  .deck-tile { padding: 9px 10px 10px; border-radius: 14px; }
+  .start-box { position: sticky; bottom: 0; z-index: 5; width: calc(100% + 28px); margin: 4px -14px -48px; padding: 12px 14px 16px;
     background: rgb(255 255 255 / .94); border-top: 2.5px solid #000; backdrop-filter: blur(6px); }
   .start-box .big-pill { height: 48px; padding: 0 20px; font-size: 15px; }
   .start-box .stats-row { gap: 8px; flex-wrap: nowrap; }
   .start-deck { font-size: 15px; }
   .start-box .deck-info { font-size: 12px; margin-bottom: 4px; }
-  .session { padding: 4px 12px 24px; gap: 10px; }
-  .rd-wrap { padding: 4px 12px 32px; }
-  .rd-card { padding: 16px 14px 18px; box-shadow: 5px 6px 0 #000; }
-  .rd-top { flex-wrap: wrap; }
+  .keys { display: none; }
+
+  /* flashcard session: a taller card that fits the screen, shadow inside the viewport */
+  .session { padding: 2px 14px 20px; gap: 10px; }
+  .fc-top { gap: 10px; }
+  .fc-top .circle-btn { width: 40px; height: 40px; }
+  .fc-stage { aspect-ratio: auto; width: calc(100% - 6px); height: min(calc(100dvh - 290px), 560px); min-height: 330px; margin-right: 6px; }
+  .fc-face { padding: 20px 18px; border-radius: 22px; box-shadow: 5px 6px 0 #000; }
+  .fc-face.back { padding-top: 18px; }
+  .fc-hanzi { font-size: clamp(56px, 19vw, 84px); }
+  .fc-hanzi.sm { font-size: 44px; }
+  .fc-pinyin { font-size: 19px; }
+  .fc-meaning { font-size: 18px; }
+  .fc-examples .ex { padding: 9px 12px; }
+  .fc-examples .zh { font-size: 16px; }
+  .browse-row { gap: 0; }
+  .browse-row .nav { display: none; }
+  .browse-tools { flex-wrap: nowrap; gap: 6px; }
+  .browse-tools .chip { height: 34px; padding: 0 12px; font-size: 12px; white-space: nowrap; }
+  .browse-tools .flip-chip { display: none; } /* tapping the card flips it */
+  .ratings { gap: 6px; width: calc(100% - 6px); }
+  .rate { font-size: 14px; padding: 8px 2px; border-radius: 14px; }
+  .rate kbd { display: none; }
+  .flip-btn { width: calc(100% - 6px); height: 52px; }
+  .flip-btn kbd { display: none; }
+  .fc-end .big-pill { height: 44px; padding: 0 16px; font-size: 14px; }
+
+  /* reading & writing */
+  .rd-wrap { padding: 2px 14px 32px; gap: 12px; }
+  .rd-top { flex-wrap: wrap; gap: 10px; }
+  .rd-top .circle-btn { width: 40px; height: 40px; }
+  .rd-title b { font-size: 17px; line-height: 1.25; }
+  .rd-title small { font-size: 11px; }
   .rd-quota { min-width: 0; width: 100%; }
+  .rd-notice { font-size: 12px; padding: 8px 12px; }
+  .rd-card { padding: 16px 14px 18px; border-radius: 20px; box-shadow: 5px 6px 0 #000; margin-right: 6px; }
+  .rd-items > li { padding: 8px 8px 8px 34px; }
+  .rd-items > li::before { left: 6px; }
   .rd-options { grid-template-columns: 1fr; }
+  .rd-option { padding: 9px 12px; font-size: 15px; }
   .rd-line, .rd-passage { font-size: 17px; }
-  .rd-chips { grid-template-columns: repeat(3, 1fr); }
-  .rd-chips.wide { grid-template-columns: 1fr; }
-  .wr-aspects div { grid-template-columns: 100px 1fr 44px; }
+  .rd-passage { padding: 12px; line-height: 2.1; }
+  .rd-chips { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .rd-chip { padding: 7px 9px; font-size: 16px; gap: 6px; }
+  .rd-chips.wide { grid-template-columns: 1fr; gap: 5px; padding: 6px; }
+  .rd-chips.wide .rd-chip { font-size: 14px; padding: 6px 10px; border-radius: 12px; }
+  .rd-actions .big-pill { height: 50px; padding: 0 22px; font-size: 15px; }
+  .wr-target > .han { font-size: 28px; }
+  .wr-topic b { font-size: 24px; }
+  .wr-word { padding: 5px 10px; }
+  .wr-word .han { font-size: 16px; }
+  .wr-input { font-size: 17px; padding: 10px 12px; }
+  .wr-banner { font-size: 16px; padding: 10px 12px; }
+  .wr-score { font-size: 22px; }
+  .wr-aspects div { grid-template-columns: 96px 1fr 40px; }
+
+  /* leagues */
+  .lb-ladder { flex-wrap: nowrap; gap: 3px; }
+  .lb-ladder .tier-badge { width: 26px !important; height: 26px !important; }
+  .lb-ladder .current .tier-badge { width: 50px !important; height: 50px !important; }
+  .lb-row { grid-template-columns: 28px 34px 1fr auto; gap: 8px; padding: 8px 10px; }
+  .lb-avatar { width: 32px; height: 32px; }
+  .lb-tier { gap: 10px; padding: 9px 10px; }
+  .lb-tier .tier-badge { width: 40px !important; height: 40px !important; }
+  .lb-tier.here .tier-badge { width: 48px !important; height: 48px !important; }
+  .lb-tier-text span { font-size: 12px; }
+  .lb-rules { padding: 12px; }
+  .pf-league { min-width: 0; flex: 1; padding: 8px 6px; }
+  .stats-row:has(.stat-card) { flex-wrap: nowrap; gap: 10px; width: 100%; }
+  .stats-row .stat-card { min-width: 0; flex: 1; padding: 10px 6px; }
+  .stat-card b { font-size: 28px; }
+  .stat-card span { font-size: 9.5px; letter-spacing: .04em; }
+}
+@media (max-width: 380px) {
+  .topbar > a:first-child { width: 72px !important; }
+  .goal { width: 70px; }
+  .tile small { display: none; }
+  .deck-grid.pages { grid-template-columns: repeat(3, 1fr); }
+  .rd-chips { grid-template-columns: repeat(2, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .grid-bg::before { animation: none; }
