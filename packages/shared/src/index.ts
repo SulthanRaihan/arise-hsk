@@ -5,3 +5,4 @@ export * from "./questions.ts";
 export * from "./writing.ts";
 export * from "./league.ts";
 export * from "./diff.ts";
+export * from "./writing-topics.ts";

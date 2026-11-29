@@ -9,7 +9,8 @@
     "test": "vitest run",
     "dev": "tsx watch --env-file=../../.env src/main.ts",
     "start": "tsx src/main.ts",
-    "pictures": "tsx --env-file=../../.env src/pictures.ts"
+    "pictures": "tsx --env-file=../../.env src/pictures.ts",
+    "topics": "tsx --env-file=../../.env src/topics.ts"
   },
   "dependencies": {
     "@arise/db": "workspace:*",

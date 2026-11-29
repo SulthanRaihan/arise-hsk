@@ -5,10 +5,10 @@
  * AI grader the submission ends as "failed" with the example answer, so nobody is left waiting.
  */
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { dailyQuota, profile, question, userCard, vocab, writingSubmission } from "@arise/db";
 import {
-  instantCheck, localDate, PictureKey, QUEUES, QUOTA, type VocabSetPayload, WRITING_CATEGORIES, WRITING_TOPICS,
+  instantCheck, localDate, PictureKey, QUEUES, QUOTA, TOPICS, type VocabSetPayload, WRITING_CATEGORIES,
   type PicturePayload, type WritingCategory,
 } from "@arise/shared";
 import type { AppEnv } from "../app.ts";
@@ -29,23 +29,28 @@ async function today(userId: string) {
   return localDate(p?.tz ?? "Asia/Shanghai", new Date());
 }
 
-/** 6–8 words the user met in the last week (newest first), topped up with random HSK 4 words */
+/**
+ * A paragraph task: a topic the user hasn't had in their last 15 tasks, and 6–8 of the words that fit
+ * that topic. Up to half are words the user has already studied (practice what you learned), the rest
+ * are drawn at random from the topic's list, so tasks spread over the whole HSK 4 vocabulary.
+ */
 async function vocabSetFor(userId: string): Promise<VocabSetPayload> {
-  const recent = await db.selectDistinct({ id: vocab.id, hanzi: vocab.hanzi, pinyin: vocab.pinyin, meaningId: vocab.meaningId, meaningEn: vocab.meaningEn, at: userCard.createdAt })
-    .from(userCard).innerJoin(vocab, eq(vocab.id, userCard.vocabId))
-    .where(and(eq(userCard.userId, userId), gte(userCard.createdAt, new Date(Date.now() - 7 * 864e5)), sql`${vocab.hskLevel} in (3, 4)`))
-    .orderBy(desc(userCard.createdAt)).limit(40);
-  const seen = new Set<number>();
-  const pool = recent.filter((w) => !seen.has(w.id) && seen.add(w.id)).sort(() => Math.random() - 0.5);
+  const recent = await db.select({ zh: sql<string>`${question.payload}->'topic'->>'zh'` }).from(question)
+    .where(and(eq(question.category, "writing_vocab_set"), sql`${question.payload}->>'owner' = ${userId}`))
+    .orderBy(desc(question.createdAt)).limit(15);
+  const recentZh = new Set(recent.map((r) => r.zh));
+  const fresh = TOPICS.filter((t) => !recentZh.has(t.zh));
+  const topic = (fresh.length ? fresh : TOPICS)[Math.floor(Math.random() * (fresh.length || TOPICS.length))]!;
+
+  const rows = await db.select({ id: vocab.id, hanzi: vocab.hanzi, pinyin: vocab.pinyin, meaningId: vocab.meaningId, meaningEn: vocab.meaningEn })
+    .from(vocab).where(inArray(vocab.id, topic.words));
+  const studied = new Set((await db.selectDistinct({ id: userCard.vocabId }).from(userCard)
+    .where(and(eq(userCard.userId, userId), inArray(userCard.vocabId, topic.words)))).map((r) => r.id));
+  const shuffle = <T,>(xs: T[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
   const n = 6 + Math.floor(Math.random() * 3);
-  const picked = pool.slice(0, n);
-  if (picked.length < n) {
-    const extra = await db.select({ id: vocab.id, hanzi: vocab.hanzi, pinyin: vocab.pinyin, meaningId: vocab.meaningId, meaningEn: vocab.meaningEn })
-      .from(vocab).where(and(eq(vocab.hskLevel, 4), sql`${vocab.meaningId} is not null`, sql`char_length(${vocab.hanzi}) >= 2`))
-      .orderBy(sql`random()`).limit(n - picked.length + 5);
-    for (const w of extra) if (picked.length < n && !picked.some((p) => p.id === w.id)) picked.push({ ...w, at: new Date() });
-  }
-  const topic = WRITING_TOPICS[Math.floor(Math.random() * WRITING_TOPICS.length)]!;
+  const known = shuffle(rows.filter((w) => studied.has(w.id))).slice(0, Math.floor(n / 2));
+  const rest = shuffle(rows.filter((w) => !known.includes(w))).slice(0, n - known.length);
+  const picked = shuffle([...known, ...rest]);
   return { topic: { zh: topic.zh, id: topic.id }, words: picked.map((w) => ({ id: w.id, hanzi: w.hanzi, pinyin: w.pinyin, meaning: w.meaningId ?? w.meaningEn ?? "" })) };
 }
 
