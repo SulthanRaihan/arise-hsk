@@ -46,3 +46,43 @@ export class ClaudeCliProvider implements LLMProvider {
     });
   }
 }
+
+/**
+ * Any OpenAI-compatible chat endpoint: local Ollama (http://ollama:11434/v1) for grading other users'
+ * writing; later DeepSeek / Qwen APIs by changing the base URL and model. Never Anthropic (PRD).
+ */
+export class OpenAICompatProvider implements LLMProvider {
+  readonly name: string;
+  constructor(private baseUrl: string, private model: string, private apiKey = "ollama", private timeoutMs = 4 * 60_000) {
+    this.name = `openai-compat:${model}`;
+  }
+
+  async json(prompt: string, schema: object, opts: { system?: string } = {}) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
+    try {
+      const res = await fetch(`${this.baseUrl.replace(/\/$/, "")}/chat/completions`, {
+        method: "POST",
+        signal: ctrl.signal,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${this.apiKey}` },
+        body: JSON.stringify({
+          model: this.model,
+          temperature: 0.2,
+          messages: [
+            ...(opts.system ? [{ role: "system", content: opts.system }] : []),
+            { role: "user", content: prompt },
+          ],
+          response_format: { type: "json_schema", json_schema: { name: "result", strict: true, schema } },
+        }),
+      });
+      if (!res.ok) throw new Error(`${this.name} HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+      const body = await res.json() as { choices?: { message?: { content?: string } }[] };
+      const content = body.choices?.[0]?.message?.content ?? "";
+      const start = content.indexOf("{"), end = content.lastIndexOf("}");
+      if (start < 0 || end < start) throw new Error(`${this.name}: no JSON in reply`);
+      return { data: JSON.parse(content.slice(start, end + 1)) as unknown, cost: 0 };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}

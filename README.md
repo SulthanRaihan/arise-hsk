@@ -14,14 +14,16 @@ The full product spec is the PRD (`../caffe-design-quizzone/Arise — PRD & Desa
 | 2. Monorepo, Better Auth, vocabulary seed | done — HSK 4 + 4A lesson words have Indonesian meanings, 2 examples, usage note |
 | 3. Flashcards + ts-fsrs, XP, streak, daily goal | done (web) — see "Flashcards" below |
 | 4. Question bank + Reading (5 types, quota, report) | done (web) — nightly pg-boss job comes with the server deploy |
-| 5–7. Writing, leaderboards, mobile | later |
+| 5. Writing: picture sentences + paragraph practice, two-stage grading | done (web) — picture bank needs an Unsplash key |
+| 6. Weekly leagues: 8 tiers × 3 tracks, Monday settlement, medals | done (web) |
+| 7. Mobile (Expo) | later |
 
 ## Layout
 
 ```
 apps/web         Next.js 16 — login, home, flashcards; /api/* proxied to the API (same origin)
 apps/api         Hono + Better Auth — REST under /api/v1, auth under /api/auth
-apps/worker      question generator (claude -p, owner only) + validation pipeline
+apps/worker      pg-boss worker: writing grading + nightly bank refill; question generators
 packages/db      Drizzle schema, migrations, vocabulary seed
 packages/shared  rules in one file (XP, quota, tiers, categories) + zod schemas
 infra/backup     daily pg_dump script
@@ -84,6 +86,33 @@ are shuffled by code, not by the model.
 Serving (API): 10 new items per category per day, counted per item; then 30% unseen / 70% review (last
 answered wrong first). XP: 2 per correct item, once per question per day. 2 reports pull a question
 (`status = flagged`).
+
+## Writing
+
+Two tasks: a sentence about an Unsplash photo with one HSK 4 word (65–69), and a paragraph of ≥ 80
+characters on a topic with 6–8 words the user met this week (prep for 70).
+
+1. Instant check in the API (no AI): Chinese characters and punctuation only, target word present,
+   length. Clear mistakes are rejected at once.
+2. AI grade in the worker, through the pg-boss queue: corrected text + pinyin, typed mistakes, one tip,
+   an example answer; paragraphs get four 0–25 aspects. 85+ green, 60–84 yellow, below red.
+
+Who grades is decided on the server from the account: `OWNER_EMAIL` → `claude -p`; everyone else →
+`OLLAMA_URL` (OpenAI-compatible, `OLLAMA_MODEL`, default `qwen2.5:7b`). If neither is available the
+answer is stored and the example answer is shown, with no XP.
+
+The worker (`pnpm dev` starts it) also refills the reading bank at 03:00 (`BANK_CRON`, `BANK_COUNT`).
+
+Picture questions: create a free app at https://unsplash.com/developers, put its Access Key in
+`UNSPLASH_ACCESS_KEY`, then `pnpm bank:pictures --count 10`. Photos are hotlinked with photographer credit.
+
+## Leagues
+
+One ladder per track (Flashcard, Reading, Writing), 8 tiers from Perunggu to Legenda. Everyone in the same
+tier and track competes for a week (Monday 00:00, `DEFAULT_TIMEZONE`). Weekly XP = the track's XP + the
+daily-goal bonus. At the end: top 3 move up and earn a medal, bottom 2 move down (only in groups of 5+,
+never from Perunggu), anyone with 0 XP stays. The worker settles each week on Monday and catches up on
+start; results are kept in `league_week`. Rules: `LEAGUE` in `packages/shared/src/config.ts`.
 
 ## Vocabulary content (`pnpm db:enrich`)
 

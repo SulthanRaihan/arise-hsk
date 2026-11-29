@@ -26,12 +26,16 @@ function Home() {
             <b>Reading</b>
             <small>5 tipe soal format 样卷 resmi</small>
           </Link>
-          <div className="tile soon" aria-disabled="true">
-            <span className="tag">SEGERA</span>
+          <Link href="/writing" className="tile write sticker">
             <span className="big">写</span>
             <b>Writing</b>
             <small>Buat kalimat dari gambar &amp; paragraf</small>
-          </div>
+          </Link>
+          <Link href="/leaderboard" className="tile league sticker">
+            <span className="big">榜</span>
+            <b>Liga</b>
+            <small>Leaderboard mingguan, Perunggu → Legenda</small>
+          </Link>
         </div>
       </div>
     </main>

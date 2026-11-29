@@ -68,7 +68,9 @@ async function runCategory(category: ReadingCategory, want: number) {
   const seenText = new Set<string>();
   let rejected = 0;
 
-  for (let round = 1; round <= ROUNDS && saved.length < want; round++) {
+  // enough rounds for the requested amount, plus up to 3 retry rounds for rejected questions (PRD)
+  const rounds = Math.ceil(want / batch) + ROUNDS;
+  for (let round = 1; round <= rounds && saved.length < want; round++) {
     const need = want - saved.length;
     const n = Math.min(batch, need + (round > 1 ? 1 : 0)); // ask a little extra on retries
     log(`  ${category} round ${round}: asking for ${n}`);

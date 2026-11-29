@@ -1,11 +1,10 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { and, asc, eq, gte, inArray, lte, or, sql, type SQL } from "drizzle-orm";
 import { createEmptyCard, fsrs, type Card, type Grade } from "ts-fsrs";
-import { cardReview, profile, userCard, vocab, vocabExample, vocabLesson } from "@arise/db";
+import { cardReview, profile, userCard, vocab, vocabExample, vocabLesson, recordActivity } from "@arise/db";
 import { DIRECTIONS, FLASHCARD, LESSONS_4A, startOfLocalDay, xpForCardReview, type Direction } from "@arise/shared";
 import type { AppEnv } from "../app.ts";
 import { db } from "../db.ts";
-import { recordActivity } from "../services/xp.ts";
 
 const scheduler = fsrs({ request_retention: FLASHCARD.requestRetention, enable_fuzz: true });
 

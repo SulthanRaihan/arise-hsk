@@ -10,3 +10,5 @@ export function createDb(url = process.env.DATABASE_URL) {
 export type Db = ReturnType<typeof createDb>;
 export { schema };
 export * from "./schema.ts";
+export * from "./xp.ts";
+export * from "./league.ts";

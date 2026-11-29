@@ -1,9 +1,9 @@
 import { and, eq, gte, sql } from "drizzle-orm";
-import { profile, xpEvent } from "@arise/db";
+import type { Db } from "./index.ts";
+import { profile, xpEvent } from "./schema.ts";
 import { dailyGoalBonus, localDate, nextStreak, startOfLocalDay, type XpAward } from "@arise/shared";
-import type { db } from "../db.ts";
 
-export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 export type XpResult = {
   gained: number; // XP from this action

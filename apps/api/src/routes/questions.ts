@@ -8,13 +8,12 @@
  */
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { and, eq, sql } from "drizzle-orm";
-import { dailyQuota, profile, question, questionAttempt, questionReport } from "@arise/db";
+import { dailyQuota, profile, question, questionAttempt, questionReport, recordActivity } from "@arise/db";
 import {
   AnswerKey, grade, localDate, QUOTA, READING_CATEGORIES, type ReadingCategory, startOfLocalDay, xpForReading,
 } from "@arise/shared";
 import type { AppEnv } from "../app.ts";
 import { db } from "../db.ts";
-import { recordActivity } from "../services/xp.ts";
 
 const Category = z.enum(READING_CATEGORIES);
 const Letter = z.enum(["A", "B", "C", "D", "E", "F"]);

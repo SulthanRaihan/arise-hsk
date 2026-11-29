@@ -1,4 +1,4 @@
-import type { ReadingCategory } from "@arise/shared";
+import type { ParagraphGrade, PictureGrade, PictureKey, ReadingCategory, WritingCategory } from "@arise/shared";
 
 /** Thin client for /api/v1 (cookies are first-party thanks to the same-origin proxy). */
 export class ApiError extends Error {
@@ -76,4 +76,25 @@ export type AnswerResult = {
 };
 export type ReadingSummary = {
   categories: { category: ReadingCategory; questions: number; unseen: number; quotaUsed: number; quotaLimit: number; attempts: number; accuracy: number | null }[];
+};
+
+/* ---------- writing ---------- */
+export type Grader = "claude-cli" | "ollama" | "none";
+export type WritingTask = { id: string; category: WritingCategory; payload: unknown; done: boolean };
+export type WritingNext = { task: WritingTask | null; quota: { used: number; limit: number }; grader: Grader };
+export type WritingFeedback = Partial<PictureGrade & ParagraphGrade> & {
+  verdict?: "correct" | "almost" | "wrong";
+  missing?: string[];
+  xp?: ReviewResponse["xp"];
+  reason?: "no_grader" | "grader_error" | "queue_down" | "timeout";
+  message?: string;
+  sample?: PictureKey | null;
+};
+export type WritingSubmission = {
+  id: string; questionId: string; status: "queued" | "graded" | "failed"; answerText: string;
+  score: number | null; feedback: WritingFeedback | null; provider: string | null; createdAt: string;
+};
+export type WritingSummary = {
+  grader: Grader;
+  categories: { category: WritingCategory; quotaUsed: number; quotaLimit: number; available: number; graded: number; avgScore: number | null }[];
 };

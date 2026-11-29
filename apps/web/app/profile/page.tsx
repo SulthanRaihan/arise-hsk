@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Figma } from "@/components/Figma";
 import { Header } from "@/components/Header";
 import { MeProvider, useMe } from "@/components/Me";
+import { TierBadge, tierName } from "@/components/TierBadge";
 import { api, ApiError, type Me } from "@/lib/api";
 
 const ZONES = ["Asia/Shanghai", "Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura", "Asia/Tokyo", "Asia/Singapore", "Europe/London", "UTC"];
@@ -54,6 +55,20 @@ function Profile() {
           <Figma className="stat-card" tilt="1deg"><b>{me?.streakBest ?? "–"}</b><span>Streak terbaik</span></Figma>
           <Figma className="stat-card" tilt="2.5deg"><b>{me?.xpTotal ?? "–"}</b><span>Total XP</span></Figma>
         </div>
+        {me && (
+          <div className="pf-leagues">
+            {(["flashcard", "reading", "writing"] as const).map((t) => {
+              const tier = me.leagues.find((l) => l.track === t)?.tier ?? 0;
+              return (
+                <a key={t} href="/leaderboard" className="pf-league">
+                  <TierBadge tier={tier} size={56} />
+                  <b>{t[0]!.toUpperCase() + t.slice(1)}</b>
+                  <small>{tierName(tier)}</small>
+                </a>
+              );
+            })}
+          </div>
+        )}
         <form className="figma auth-card" onSubmit={save}>
           <i className="h" /><i className="h" /><i className="h" /><i className="h" />
           <label className="field">Username (tampil di leaderboard)
