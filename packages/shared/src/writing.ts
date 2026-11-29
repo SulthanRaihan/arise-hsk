@@ -26,7 +26,7 @@ export const PictureKey = z.object({ sample: z.string(), samplePinyin: z.string(
 export type PictureKey = z.infer<typeof PictureKey>;
 
 /** F3 paragraph practice (prep for question 70): 6–8 target words + a topic */
-export const VocabSetPayload = z.object({ topic: z.object({ zh: z.string(), id: z.string() }), words: z.array(Word).min(4).max(10) });
+export const VocabSetPayload = z.object({ topic: z.object({ zh: z.string(), id: z.string() }), words: z.array(Word).max(10) }); // no words = the mock-test essay (70)
 export type VocabSetPayload = z.infer<typeof VocabSetPayload>;
 
 export const WRITING_TOPICS = [

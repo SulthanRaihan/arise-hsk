@@ -37,7 +37,7 @@ function History() {
     <div className="setup rise">
       <h1 className="setup-title">Riwayat <span className="han">记录</span></h1>
       <div className="seg" role="group" aria-label="Jenis">
-        <button aria-pressed={kind === "reading"} onClick={() => setKind("reading")}>Reading</button>
+        <button aria-pressed={kind === "reading"} onClick={() => setKind("reading")}>Reading &amp; Listening</button>
         <button aria-pressed={kind === "writing"} onClick={() => setKind("writing")}>Writing</button>
       </div>
       <p className="mode-note">Buka satu latihan untuk melihat jawabanmu, kunci, penjelasan, dan feedback — lalu kerjakan lagi.</p>

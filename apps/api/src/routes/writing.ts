@@ -14,7 +14,7 @@ import {
 import type { AppEnv } from "../app.ts";
 import { db } from "../db.ts";
 import { graderFor } from "../env.ts";
-import { queue } from "../queue.ts";
+import { submitWriting } from "../services/practice.ts";
 
 const Category = z.enum(WRITING_CATEGORIES);
 const Task = z.object({ id: z.string(), category: Category, payload: z.any(), done: z.boolean() });
@@ -80,7 +80,7 @@ export const writingRoutes = new OpenAPIHono<AppEnv>()
       } else if (category === "writing_vocab_set") {
         // keep showing the user's open word set until they submit it, unless they ask for a new one
         if (fresh !== "1") {
-          [row] = await db.select().from(question).where(and(eq(question.category, category), sql`${question.payload}->>'owner' = ${user.id}`, sql`not ${submitted(user.id)}`))
+          [row] = await db.select().from(question).where(and(eq(question.category, category), sql`${question.payload}->>'owner' = ${user.id}`, sql`coalesce(${question.payload}->>'essay', '') <> 'true'`, sql`not ${submitted(user.id)}`))
             .orderBy(desc(question.createdAt)).limit(1);
         }
         if (!row) {
@@ -116,36 +116,9 @@ export const writingRoutes = new OpenAPIHono<AppEnv>()
       const { questionId, text } = c.req.valid("json");
       const [q] = await db.select().from(question).where(eq(question.id, questionId));
       if (!q || !(WRITING_CATEGORIES as readonly string[]).includes(q.category)) return c.json({ error: "unknown_task" } as never, 404);
-      const category = q.category as WritingCategory;
-      const check = instantCheck(category, text, q.payload as PicturePayload | VocabSetPayload);
-      if (!check.ok) return c.json({ error: "instant_check" as const, problems: check.problems }, 422);
-
-      const provider = graderFor(user.email);
-      const day = await today(user.id);
-      const sample = category === "writing_picture" ? PictureKey.safeParse(q.answerKey) : null;
-      const row = await db.transaction(async (tx) => {
-        const [prev] = await tx.select({ id: writingSubmission.id }).from(writingSubmission)
-          .where(and(eq(writingSubmission.userId, user.id), eq(writingSubmission.questionId, questionId))).limit(1);
-        if (!prev) {
-          await tx.insert(dailyQuota).values({ userId: user.id, date: day, category, newItemsServed: 1 })
-            .onConflictDoUpdate({ target: [dailyQuota.userId, dailyQuota.date, dailyQuota.category], set: { newItemsServed: sql`${dailyQuota.newItemsServed} + 1` } });
-        }
-        const [s] = await tx.insert(writingSubmission).values({
-          userId: user.id, questionId, answerText: text.trim(), provider,
-          ...(provider === "none"
-            ? { status: "failed" as const, gradedAt: new Date(), feedback: { reason: "no_grader", missing: check.missing, sample: sample?.success ? sample.data : null } }
-            : { status: "queued" as const, feedback: { missing: check.missing } }),
-        }).returning();
-        return s!;
-      });
-      if (provider !== "none") {
-        try { await (await queue()).send(QUEUES.gradeWriting, { submissionId: row.id }); }
-        catch (e) {
-          console.error("queue send failed", e);
-          await db.update(writingSubmission).set({ status: "failed", gradedAt: new Date(), feedback: { reason: "queue_down", missing: check.missing } }).where(eq(writingSubmission.id, row.id));
-          row.status = "failed";
-        }
-      }
+      const r = await submitWriting(user, q, text);
+      if (!r.ok) return c.json({ error: "instant_check" as const, problems: r.problems }, 422);
+      const row = r.row;
       return c.json({ ...row, createdAt: row.createdAt.toISOString() }, 200);
     },
   )

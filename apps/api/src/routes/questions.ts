@@ -8,14 +8,15 @@
  */
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { and, eq, sql } from "drizzle-orm";
-import { dailyQuota, profile, question, questionAttempt, questionReport, recordActivity } from "@arise/db";
+import { dailyQuota, markWeak, profile, question, questionAttempt, questionReport, recordActivity, vocabIdsFor } from "@arise/db";
 import {
-  AnswerKey, grade, localDate, QUOTA, READING_CATEGORIES, type ReadingCategory, startOfLocalDay, xpForReading,
+  AnswerKey, grade, localDate, QUOTA, OBJECTIVE_CATEGORIES, type ReadingCategory, startOfLocalDay, xpForReading,
 } from "@arise/shared";
 import type { AppEnv } from "../app.ts";
+import { answerObjective } from "../services/practice.ts";
 import { db } from "../db.ts";
 
-const Category = z.enum(READING_CATEGORIES);
+const Category = z.enum(OBJECTIVE_CATEGORIES);
 const Letter = z.enum(["A", "B", "C", "D", "E", "F"]);
 
 const QuestionOut = z.object({
@@ -31,7 +32,7 @@ const NextResponse = z.object({
 });
 const ItemResult = z.object({ answer: Letter, given: Letter.nullable(), correct: z.boolean(), explanation: z.string() });
 const AnswerResponse = z.object({
-  items: z.array(ItemResult), correct: z.number(), total: z.number(), firstAttempt: z.boolean(),
+  items: z.array(ItemResult), correct: z.number(), total: z.number(), firstAttempt: z.boolean(), weakAdded: z.number(),
   xp: z.object({ gained: z.number(), bonus: z.number(), xpToday: z.number(), dailyGoal: z.number(), goalReached: z.boolean(), streak: z.number(), xpTotal: z.number() }),
   quota: z.object({ used: z.number(), limit: z.number() }),
 });
@@ -114,7 +115,7 @@ export const questionRoutes = new OpenAPIHono<AppEnv>()
         from question q group by q.category`);
       const list = [...rows];
       return c.json({
-        categories: READING_CATEGORIES.map((category) => {
+        categories: OBJECTIVE_CATEGORIES.map((category) => {
           const r = list.find((x) => x.category === category);
           return {
             category, questions: r?.questions ?? 0, unseen: r?.unseen ?? 0, quotaUsed: r?.used ?? 0,
@@ -184,32 +185,12 @@ export const questionRoutes = new OpenAPIHono<AppEnv>()
       const { id } = c.req.valid("param");
       const { answers } = c.req.valid("json");
       const [q] = await db.select().from(question).where(eq(question.id, id));
-      if (!q || !(READING_CATEGORIES as readonly string[]).includes(q.category)) return c.json({ error: "unknown_question" } as never, 404);
+      if (!q || !(OBJECTIVE_CATEGORIES as readonly string[]).includes(q.category)) return c.json({ error: "unknown_question" } as never, 404);
       if (answers.length !== q.itemCount) return c.json({ error: "answer_count" } as never, 400);
-      const key = AnswerKey.parse(q.answerKey);
-      const result = grade(key, answers);
-      const category = q.category as ReadingCategory;
-      const { today, dayStart } = await userDay(userId);
-
-      const out = await db.transaction(async (tx) => {
-        const earlier = await tx.select({ at: questionAttempt.createdAt }).from(questionAttempt)
-          .where(and(eq(questionAttempt.userId, userId), eq(questionAttempt.questionId, id)));
-        const firstAttempt = earlier.length === 0;
-        const doneToday = earlier.some((e) => e.at >= dayStart);
-        await tx.insert(questionAttempt).values({ userId, questionId: id, answers, score: result.score, isCorrect: result.correct === result.total });
-        if (firstAttempt) {
-          await tx.insert(dailyQuota).values({ userId, date: today, category, newItemsServed: q.itemCount })
-            .onConflictDoUpdate({ target: [dailyQuota.userId, dailyQuota.date, dailyQuota.category], set: { newItemsServed: sql`${dailyQuota.newItemsServed} + ${q.itemCount}` } });
-        }
-        // XP once per question per day, so answering the same question again can't farm XP
-        const xp = await recordActivity(tx, userId, doneToday ? null : xpForReading(result.correct), `question:${id}`);
-        const [qu] = await tx.select({ n: dailyQuota.newItemsServed }).from(dailyQuota)
-          .where(and(eq(dailyQuota.userId, userId), eq(dailyQuota.date, today), eq(dailyQuota.category, category)));
-        return { firstAttempt, xp, used: qu?.n ?? 0 };
-      });
+      const { result, weakAdded, ...out } = await answerObjective(userId, q, answers);
       return c.json({
         items: result.items.map((i) => ({ ...i, given: i.given as z.infer<typeof Letter> | null })),
-        correct: result.correct, total: result.total, firstAttempt: out.firstAttempt, xp: out.xp,
+        correct: result.correct, total: result.total, firstAttempt: out.firstAttempt, xp: out.xp, weakAdded,
         quota: { used: out.used, limit: QUOTA.newItemsPerDay },
       }, 200);
     },

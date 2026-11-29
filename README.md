@@ -16,6 +16,7 @@ The full product spec is the PRD (`../caffe-design-quizzone/Arise — PRD & Desa
 | 4. Question bank + Reading (5 types, quota, report) | done (web) — nightly pg-boss job comes with the server deploy |
 | 5. Writing: picture sentences + paragraph practice, two-stage grading | done (web) — picture bank needs an Unsplash key |
 | 6. Weekly leagues: 8 tiers × 3 tracks, Monday settlement, medals | done (web) |
+| Extra: weak-word deck, stats, mock test, stroke order, typing mode, listening | done (web) — see "Practice extras" below |
 | 7. Mobile (Expo) | later |
 
 ## Layout
@@ -107,6 +108,25 @@ The worker (`pnpm dev` starts it) also refills the reading bank at 03:00 (`BANK_
 Picture questions: create a free app at https://unsplash.com/developers, put its Access Key in
 `UNSPLASH_ACCESS_KEY`, then `pnpm bank:pictures --count 10`. Photos are hotlinked with photographer credit.
 
+## Practice extras
+
+- **Kata lemah** — wrong answers in Reading P1 (the right word and the one picked), words a writing answer
+  missed, and cards forgotten ≥2× go into the weak deck (`weak_word`). Two good reviews take a word out; a card
+  reviewed in the last 10 minutes is skipped so the deck can't loop.
+- **Statistik** (`/stats`) — XP per day, HSK 4 vocabulary progress, cards coming due, Reading accuracy and Writing scores.
+- **Listening** (`/listening`) — HSK 4 听力 parts 1 and 2 (`listening_p1`, `listening_p2`), generated like the
+  reading bank. The audio is the browser's Chinese voice (male/female where the system has both); "Pelan"
+  slows it down. The transcript with pinyin shows after answering. Counts toward the Reading league.
+- **Simulasi ujian** (`/mock`) — the official layout: 听力 1–32 (25 min), 阅读 33–64 (30 min), 书写 65–70 (25 min),
+  built from the bank with unseen questions first. Progress and timer survive a reload. Scores are 0–100 per
+  section (writing = 60% picture sentences + 40% essay), 300 total, pass at 180. Writing is graded after
+  submitting; the result page updates by itself.
+- **Flashcard extras** — typing mode (type the pinyin or hanzi, then the suggested rating; tone marks, tone
+  digits or no tones all accepted) and stroke order (pen button or W) using hanzi-writer.
+
+Stroke data: one JSON per character in `apps/web/public/hanzi/` (1,239 characters, every one in the
+vocabulary), copied from `hanzi-writer-data` so the app never fetches from a CDN.
+
 ## Leagues
 
 One ladder per track (Flashcard, Reading, Writing), 8 tiers from Perunggu to Mahkota (Crown). Everyone in the same
@@ -156,6 +176,8 @@ Friends reach the server through Tailscale or a Cloudflare Tunnel; no router por
 - Pinyin in explanations: [pinyin-pro](https://github.com/zh-lx/pinyin-pro) (MIT), grouped by word with the HSK 1–4
   list in `packages/shared/src/hsk-words.ts`.
 
+- Stroke order: [Hanzi Writer](https://hanziwriter.org) (MIT) and its data from
+  [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) (Arphic Public License).
 - Vocabulary: [hsk-3.0-vocabulary-dataset](https://github.com/uranbekanarbaev/hsk-3.0-vocabulary-dataset)
   (transcription of the HSK syllabus, Nov 2025, © Center for Language Education and Cooperation).
   Downloaded at seed time from a pinned commit, not stored in this repo.

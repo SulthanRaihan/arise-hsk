@@ -1,6 +1,7 @@
 "use client";
 import { WithPinyin } from "@/components/WithPinyin";
 /** The graded result of a writing submission (also shown in the history). */
+import Link from "next/link";
 import { useState } from "react";
 import { ERROR_LABEL, type WritingCategory } from "@arise/shared";
 import type { WritingFeedback, WritingSubmission } from "@/lib/api";
@@ -82,6 +83,7 @@ export function Result({ sub, category }: { sub: WritingSubmission; category: Wr
           {!!fb.misusedWords?.length && <>Salah pakai: <span className="han">{fb.misusedWords.join("、")}</span>.</>}
         </p>
       )}
+      {!!fb.weakAdded && <p className="wr-missing">{fb.weakAdded} kata masuk ke deck <Link href="/flashcards">Kata lemah</Link> untuk dilatih lagi.</p>}
       {fb.tip && <p className="fc-note"><b>Tips:</b> <WithPinyin text={fb.tip} /></p>}
       {fb.sample && (
         showSample

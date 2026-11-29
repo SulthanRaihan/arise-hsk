@@ -1,5 +1,5 @@
 "use client";
-import { Shuffle, Volume2 } from "lucide-react";
+import { Keyboard, Shuffle, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, type DecksResponse, type DeckStat } from "@/lib/api";
 import { deckLabel, Keys, useHotkeys, type Settings } from "./shared";
@@ -21,7 +21,7 @@ export function Setup({ settings, set, onStart }: {
   set: (p: Partial<Settings>) => void;
   onStart: (label: string, newCap?: number) => void;
 }) {
-  const { mode, direction, deck, shuffle, autoSpeak } = settings;
+  const { mode, direction, deck, shuffle, autoSpeak, typing } = settings;
   const [decks, setDecks] = useState<DecksResponse | null>(null);
   const [error, setError] = useState("");
   const kind = deck.split(":")[0] as Kind;
@@ -66,7 +66,7 @@ export function Setup({ settings, set, onStart }: {
   const label = deckLabel(deck, decks);
   let info = "";
   if (stat) {
-    if (kind === "weak") info = stat.total ? `${stat.total} kata yang sudah ≥2× kamu lupa` : "Belum ada kata lemah. Bagus!";
+    if (kind === "weak") info = stat.total ? `${stat.total} kata: sering lupa di flashcard atau salah di Reading/Writing` : "Belum ada kata lemah. Bagus!";
     else if (mode === "browse") info = `${stat.total} kata · ${stat.seen} sudah pernah dihafal`;
     else info = `${stat.due} kartu jatuh tempo · ${newAvail} kata baru${newLeftToday === 0 && unseen > 0 ? " (jatah kata baru hari ini habis)" : ""}`;
   }
@@ -140,6 +140,7 @@ export function Setup({ settings, set, onStart }: {
       <div className="chips">
         <button className="chip" aria-pressed={shuffle} onClick={() => set({ shuffle: !shuffle })}><Shuffle size={16} strokeWidth={2.4} /> Acak urutan</button>
         <button className="chip" aria-pressed={autoSpeak} onClick={() => set({ autoSpeak: !autoSpeak })}><Volume2 size={16} strokeWidth={2.4} /> Suara otomatis</button>
+        {mode === "srs" && <button className="chip" aria-pressed={typing} onClick={() => set({ typing: !typing })} title={direction === "hanzi_to_meaning" ? "Ketik pinyin sebelum membalik" : "Ketik hanzi sebelum membalik"}><Keyboard size={16} strokeWidth={2.4} /> Mode ketik</button>}
       </div>
 
       <div className="start-box">

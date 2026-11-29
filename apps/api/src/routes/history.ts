@@ -5,7 +5,7 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { question, questionAttempt, writingSubmission } from "@arise/db";
-import { AnswerKey, grade, READING_CATEGORIES, WRITING_CATEGORIES } from "@arise/shared";
+import { AnswerKey, grade, OBJECTIVE_CATEGORIES, WRITING_CATEGORIES } from "@arise/shared";
 import type { AppEnv } from "../app.ts";
 import { db } from "../db.ts";
 
@@ -24,7 +24,7 @@ export const historyRoutes = new OpenAPIHono<AppEnv>()
     createRoute({
       method: "get", path: "/history/reading", request: { query: Page },
       responses: { 200: { description: "Reading attempts, newest first", content: { "application/json": { schema: z.object({ items: z.array(z.object({
-        attemptId: z.number(), questionId: z.string(), category: z.enum(READING_CATEGORIES), correct: z.number(), total: z.number(), at: z.string(), snippet: z.string(),
+        attemptId: z.number(), questionId: z.string(), category: z.enum(OBJECTIVE_CATEGORIES), correct: z.number(), total: z.number(), at: z.string(), snippet: z.string(),
       })), more: z.boolean() }) } } } },
     }),
     async (c) => {
@@ -35,7 +35,7 @@ export const historyRoutes = new OpenAPIHono<AppEnv>()
         .where(eq(questionAttempt.userId, userId)).orderBy(desc(questionAttempt.createdAt)).limit(limit + 1).offset(offset);
       return c.json({
         items: rows.slice(0, limit).map(({ a, q }) => ({
-          attemptId: a.id, questionId: q.id, category: q.category as (typeof READING_CATEGORIES)[number],
+          attemptId: a.id, questionId: q.id, category: q.category as (typeof OBJECTIVE_CATEGORIES)[number],
           correct: Math.round(a.score * q.itemCount), total: q.itemCount, at: a.createdAt.toISOString(),
           snippet: snippet(q.category, q.payload as Record<string, unknown>),
         })),
@@ -75,7 +75,7 @@ export const historyRoutes = new OpenAPIHono<AppEnv>()
       method: "get", path: "/questions/{id}/review", request: { params: z.object({ id: z.string().uuid() }) },
       responses: {
         200: { description: "An answered reading question with the user's answers, the key and explanations", content: { "application/json": { schema: z.object({
-          question: z.object({ id: z.string(), category: z.enum(READING_CATEGORIES), payload: z.any(), itemCount: z.number() }),
+          question: z.object({ id: z.string(), category: z.enum(OBJECTIVE_CATEGORIES), payload: z.any(), itemCount: z.number() }),
           attempts: z.array(z.object({ answers: z.array(z.string().nullable()), correct: z.number(), at: z.string() })),
           result: z.object({ items: z.array(z.object({ answer: z.string(), given: z.string().nullable(), correct: z.boolean(), explanation: z.string() })), correct: z.number(), total: z.number() }),
         }) } } },
@@ -88,11 +88,11 @@ export const historyRoutes = new OpenAPIHono<AppEnv>()
       const attempts = await db.select().from(questionAttempt)
         .where(and(eq(questionAttempt.userId, userId), eq(questionAttempt.questionId, id))).orderBy(desc(questionAttempt.createdAt));
       const [q] = await db.select().from(question).where(eq(question.id, id));
-      if (!q || !attempts.length || !(READING_CATEGORIES as readonly string[]).includes(q.category)) return c.json({ error: "not_found" } as never, 404);
+      if (!q || !attempts.length || !(OBJECTIVE_CATEGORIES as readonly string[]).includes(q.category)) return c.json({ error: "not_found" } as never, 404);
       const latest = attempts[0]!.answers as (string | null)[];
       const r = grade(AnswerKey.parse(q.answerKey), latest);
       return c.json({
-        question: { id: q.id, category: q.category as (typeof READING_CATEGORIES)[number], payload: q.payload, itemCount: q.itemCount },
+        question: { id: q.id, category: q.category as (typeof OBJECTIVE_CATEGORIES)[number], payload: q.payload, itemCount: q.itemCount },
         attempts: attempts.map((a) => ({ answers: a.answers as (string | null)[], correct: Math.round(a.score * q.itemCount), at: a.createdAt.toISOString() })),
         result: { items: r.items, correct: r.correct, total: r.total },
       }, 200);
@@ -103,7 +103,7 @@ export const historyRoutes = new OpenAPIHono<AppEnv>()
       method: "get", path: "/questions/{id}", request: { params: z.object({ id: z.string().uuid() }) },
       responses: {
         200: { description: "One reading question to practise again (no answer key)", content: { "application/json": { schema: z.object({
-          id: z.string(), category: z.enum(READING_CATEGORIES), payload: z.any(), itemCount: z.number(),
+          id: z.string(), category: z.enum(OBJECTIVE_CATEGORIES), payload: z.any(), itemCount: z.number(),
           lastResult: z.object({ correct: z.number(), total: z.number(), at: z.string() }).nullable(),
         }) } } },
         404: { description: "Unknown question" },
@@ -113,11 +113,11 @@ export const historyRoutes = new OpenAPIHono<AppEnv>()
       const userId = c.get("user").id;
       const { id } = c.req.valid("param");
       const [q] = await db.select().from(question).where(eq(question.id, id));
-      if (!q || !(READING_CATEGORIES as readonly string[]).includes(q.category)) return c.json({ error: "not_found" } as never, 404);
+      if (!q || !(OBJECTIVE_CATEGORIES as readonly string[]).includes(q.category)) return c.json({ error: "not_found" } as never, 404);
       const [last] = await db.select({ score: questionAttempt.score, at: questionAttempt.createdAt }).from(questionAttempt)
         .where(and(eq(questionAttempt.userId, userId), eq(questionAttempt.questionId, id))).orderBy(sql`${questionAttempt.createdAt} desc`).limit(1);
       return c.json({
-        id: q.id, category: q.category as (typeof READING_CATEGORIES)[number], payload: q.payload, itemCount: q.itemCount,
+        id: q.id, category: q.category as (typeof OBJECTIVE_CATEGORIES)[number], payload: q.payload, itemCount: q.itemCount,
         lastResult: last ? { correct: Math.round(last.score * q.itemCount), total: q.itemCount, at: last.at.toISOString() } : null,
       }, 200);
     },

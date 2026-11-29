@@ -2,7 +2,7 @@
 import { History } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CATEGORY_INFO } from "@arise/shared";
+import { CATEGORY_INFO, READING_CATEGORIES } from "@arise/shared";
 import { Header } from "@/components/Header";
 import { MeProvider } from "@/components/Me";
 import { api, type ReadingSummary } from "@/lib/api";
@@ -22,7 +22,7 @@ function Reading() {
         <h1 className="setup-title">Reading <span className="han">阅读</span></h1>
         <p className="mode-note">Format sama dengan 样卷 HSK 4 resmi. Tiap tipe dapat 10 soal baru per hari (dihitung per nomor), sisanya ulangan. Setiap nomor benar +2 XP.</p>
         <div className="rd-cats">
-          {(data?.categories ?? []).map((c) => {
+          {(data?.categories ?? []).filter((c) => (READING_CATEGORIES as readonly string[]).includes(c.category)).map((c) => {
             const i = CATEGORY_INFO[c.category];
             const pct = Math.min(100, (c.quotaUsed / c.quotaLimit) * 100);
             return (

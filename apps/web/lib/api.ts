@@ -70,7 +70,7 @@ export type NextQuestionResponse = {
 };
 export type AnswerResult = {
   items: { answer: Letter; given: Letter | null; correct: boolean; explanation: string }[];
-  correct: number; total: number; firstAttempt: boolean;
+  correct: number; total: number; firstAttempt: boolean; weakAdded?: number;
   xp: ReviewResponse["xp"];
   quota: { used: number; limit: number };
 };
@@ -86,6 +86,7 @@ export type WritingFeedback = Partial<PictureGrade & ParagraphGrade> & {
   verdict?: "correct" | "almost" | "wrong";
   missing?: string[];
   xp?: ReviewResponse["xp"];
+  weakAdded?: number;
   reason?: "no_grader" | "grader_error" | "queue_down" | "timeout";
   message?: string;
   sample?: PictureKey | null;

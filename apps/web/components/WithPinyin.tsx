@@ -35,7 +35,7 @@ const HAN = /(\p{Script=Han}+)/u;
 const HAS_PINYIN = /^\s*[(（]\s*[a-zü'\s]*[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ][a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü'\s]*[)）]/;
 
 export function WithPinyin({ text }: { text: string }) {
-  const [py, setPy] = useState<Pinyin | null>(loaded);
+  const [py, setPy] = useState<Pinyin | null>(() => loaded); // a function value must be wrapped, or React would call it
   useEffect(() => {
     if (py || !HAN.test(text)) return;
     let live = true;

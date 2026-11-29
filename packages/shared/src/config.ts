@@ -14,10 +14,13 @@ export const CATEGORIES = [
   "reading_p3", //          58–64 选句填空
   "writing_picture", //     65–69 看图，用词造句
   "writing_vocab_set", //   F3 paragraph with 6–10 target words (prep for question 70)
+  "listening_p1", //        1–14 听力 short dialogue → 1 question
+  "listening_p2", //        15–32 听力 longer dialogue or passage → 1–2 questions
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-export const categoryTrack = (c: Category): Track => (c.startsWith("reading") ? "reading" : "writing");
+// listening counts toward the Reading league (the PRD has three leagues)
+export const categoryTrack = (c: Category): Track => (c.startsWith("writing") ? "writing" : "reading");
 
 /** Flashcard ratings (FSRS): 1 Lupa, 2 Susah, 3 Bisa, 4 Gampang */
 export const RATINGS = { again: 1, hard: 2, good: 3, easy: 4 } as const;

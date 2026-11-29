@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Figma } from "@/components/Figma";
 import { useMe } from "@/components/Me";
 import { api, type DueCard, type DueResponse, type ReviewResponse } from "@/lib/api";
-import { success, swoosh } from "@/lib/fx";
+import { checkHanzi, checkPinyin, suggestedRating, type Check } from "@/lib/answer";
+import { miss, success, swoosh } from "@/lib/fx";
 import { CardView, Keys, shuffled, speak, useHotkeys, type Settings } from "./shared";
 
 type Rating = 1 | 2 | 3 | 4;
@@ -32,7 +33,10 @@ export function Study({ settings, label, newCap, onExit, onMore, onBrowse }: {
   settings: Settings; label: string; newCap?: number;
   onExit: () => void; onMore: (newCap: number) => void; onBrowse: () => void;
 }) {
-  const { direction, deck, shuffle, autoSpeak } = settings;
+  const { direction, deck, shuffle, autoSpeak, typing } = settings;
+  const [typed, setTyped] = useState("");
+  const [checked, setChecked] = useState<Check | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const { patch } = useMe();
   const [queue, setQueue] = useState<DueCard[] | null>(null);
   const [flipped, setFlipped] = useState(false);
@@ -80,6 +84,7 @@ export function Study({ settings, label, newCap, onExit, onMore, onBrowse }: {
     if (!card || !flipped || !queue) return;
     const vocabId = card.vocab.id;
     lastId.current = vocabId;
+    setTyped(""); setChecked(null);
     const stage = document.querySelector(".fc-stage");
     if (stage) (rating >= 3 ? success : swoosh)(stage);
     setFlipped(false);
@@ -107,8 +112,22 @@ export function Study({ settings, label, newCap, onExit, onMore, onBrowse }: {
     if (!rest.length) chain.current = chain.current.then(load); // next batch (incl. cards still in learning) once saved
   }, [card, flipped, queue, direction, patch, load]);
 
+  /** typing mode: check the answer, turn the card, suggest a rating */
+  const check = () => {
+    if (!card || flipped) return;
+    const c = direction === "hanzi_to_meaning" ? checkPinyin(typed, card.vocab.pinyin) : checkHanzi(typed, card.vocab.hanzi);
+    setChecked(c);
+    setFlipped(true);
+    inputRef.current?.blur();
+    const stage = document.querySelector(".fc-stage");
+    if (stage && c === "wrong") miss(stage);
+  };
+  // in typing mode the field is focused for each new card
+  useEffect(() => { if (typing && card && !flipped) inputRef.current?.focus(); }, [typing, card, flipped]);
+
   useHotkeys((e) => {
     if (e.key === "Escape") { onExit(); return; }
+    if (typing && checked && e.key === "Enter" && flipped) { e.preventDefault(); rate(suggestedRating(checked)); return; }
     if (done || !card || e.repeat) return;
     const k = e.key;
     if (k === " " || k === "Enter" || k === "ArrowUp" || k === "ArrowDown") { e.preventDefault(); setFlipped((f) => !f); return; }
@@ -174,16 +193,31 @@ export function Study({ settings, label, newCap, onExit, onMore, onBrowse }: {
           onFlip={() => setFlipped((f) => !f)} status={card.isNew ? "new" : null} enter="right" />
       </div>
 
+      {flipped && typing && checked && (
+        <p className={`type-verdict ${checked}`}>
+          {checked === "right" ? "Benar!" : checked === "close" ? "Hampir — nadanya belum tepat." : "Belum tepat."}
+          {typed && checked !== "right" && <> Jawabanmu: <b className={direction === "meaning_to_hanzi" ? "han" : ""}>{typed}</b></>}
+          <small> · Enter = {RATINGS.find((x) => x.r === suggestedRating(checked))!.label}</small>
+        </p>
+      )}
       {flipped ? (
         <div className="ratings">
           {RATINGS.map(({ r, label, key }) => (
-            <button key={r} className={`rate r${r} sticker`} onClick={() => rate(r)}>
+            <button key={r} className={`rate r${r} sticker ${typing && checked && suggestedRating(checked) === r ? "suggested" : ""}`} onClick={() => rate(r)}>
               {label}
               <small>{interval(card.preview[String(r) as "1"])}</small>
               <kbd>{key}</kbd>
             </button>
           ))}
         </div>
+      ) : typing ? (
+        <form className="type-row" onSubmit={(e) => { e.preventDefault(); check(); }}>
+          <input ref={inputRef} className={`type-input ${direction === "meaning_to_hanzi" ? "han" : ""}`} value={typed} onChange={(e) => setTyped(e.target.value)}
+            placeholder={direction === "hanzi_to_meaning" ? "Ketik pinyin… (ànzhào / an4zhao4)" : "Ketik hanzi…"}
+            lang={direction === "meaning_to_hanzi" ? "zh-CN" : "en"} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} />
+          <button className="big-pill dark sticker" style={{ ["--shadow" as string]: "var(--blue)" }}>Cek</button>
+          <button type="button" className="pill" onClick={() => { setChecked("wrong"); setFlipped(true); }}>Tidak tahu</button>
+        </form>
       ) : (
         <button className="big-pill flip-btn sticker" onClick={() => setFlipped(true)}>Lihat jawaban <kbd>spasi</kbd></button>
       )}

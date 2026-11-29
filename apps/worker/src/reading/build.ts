@@ -33,7 +33,10 @@ const obj = (props: Record<string, object>) => ({ type: "object", additionalProp
 const arr = (items: object, min: number, max = min) => ({ type: "array", minItems: min, maxItems: max, items });
 const choiceQ = obj({ question: str, options: arr(str, 4), answer_index: { type: "integer", minimum: 0, maximum: 3 }, explanation: str });
 
+const speakerEnum = (xs: string[]) => ({ type: "string", enum: xs });
 const RAW_ITEM: Record<ReadingCategory, object> = {
+  listening_p1: obj({ topic: str, lines: arr(obj({ speaker: speakerEnum(["男", "女"]), text: str }), 2, 3), question: str, options: arr(str, 4), answer_index: { type: "integer", minimum: 0, maximum: 3 }, explanation: str }),
+  listening_p2: obj({ topic: str, lines: arr(obj({ speaker: speakerEnum(["男", "女", "旁白"]), text: str }), 1, 8), questions: arr(choiceQ, 1, 2) }),
   reading_p1_sentence: obj({ topic: str, distractor: str, sentences: arr(obj({ text: str, answer: str, explanation: str }), 5) }),
   reading_p1_dialog: obj({ topic: str, distractor: str, dialogs: arr(obj({ a: str, b: str, answer: str, explanation: str }), 5) }),
   reading_p2_short: obj({ topic: str, passage: str, questions: arr(choiceQ, 1) }),
@@ -44,7 +47,10 @@ export const rawSchema = (category: ReadingCategory, n: number) => obj({ items: 
 
 const S = z.string().trim();
 const ChoiceQ = z.object({ question: S.min(2), options: z.array(S.min(1)).length(4), answer_index: z.number().int().min(0).max(3), explanation: S.min(4) });
+const Line = (sp: [string, ...string[]]) => z.object({ speaker: z.enum(sp), text: S.min(2) });
 export const RAW = {
+  listening_p1: z.object({ topic: S, lines: z.array(Line(["男", "女"])).min(2).max(3), question: S.min(2), options: z.array(S.min(1)).length(4), answer_index: z.number().int().min(0).max(3), explanation: S.min(4) }),
+  listening_p2: z.object({ topic: S, lines: z.array(Line(["男", "女", "旁白"])).min(1).max(8), questions: z.array(ChoiceQ).min(1).max(2) }),
   reading_p1_sentence: z.object({ topic: S, distractor: S.min(1), sentences: z.array(z.object({ text: S, answer: S.min(1), explanation: S.min(4) })).length(5) }),
   reading_p1_dialog: z.object({ topic: S, distractor: S.min(1), dialogs: z.array(z.object({ a: S, b: S, answer: S.min(1), explanation: S.min(4) })).length(5) }),
   reading_p2_short: z.object({ topic: S, passage: S, questions: z.array(ChoiceQ).length(1) }),
@@ -67,8 +73,8 @@ export function build(category: ReadingCategory, raw: unknown, rng: Rng = Math.r
   const parsed = RAW[category].safeParse(raw);
   if (!parsed.success) return { ok: false, problems: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) };
   const problems: string[] = [];
-  const d = parsed.data as { sentences?: { explanation: string }[]; dialogs?: { explanation: string }[]; questions?: { explanation: string }[] };
-  const explanations = (d.sentences ?? d.dialogs ?? d.questions ?? []).map((x) => x.explanation);
+  const d = parsed.data as { sentences?: { explanation: string }[]; dialogs?: { explanation: string }[]; questions?: { explanation: string }[]; explanation?: string };
+  const explanations = d.explanation ? [d.explanation] : (d.sentences ?? d.dialogs ?? d.questions ?? []).map((x) => x.explanation);
   if (explanations.some((e) => !indonesian(e))) problems.push("every explanation must be written in Indonesian (Chinese only for quoted words)");
 
   if (category === "reading_p1_sentence" || category === "reading_p1_dialog") {
@@ -104,6 +110,38 @@ export function build(category: ReadingCategory, raw: unknown, rng: Rng = Math.r
         payload, itemCount: 5, topic: r.topic,
         answerKey: { answers: rows.map((x) => letterOf(x.answer)), explanations: rows.map((x) => x.explanation) },
         text: rows.map((x) => fill(x.a + x.b, x.answer)).join(""),
+      },
+    };
+  }
+
+  if (category === "listening_p1" || category === "listening_p2") {
+    type Q = { question: string; options: string[]; answer_index: number; explanation: string };
+    const r = parsed.data as { topic: string; lines: { speaker: "男" | "女" | "旁白"; text: string }[]; questions?: Q[] } & Partial<Q>;
+    const qs: Q[] = r.questions ?? [{ question: r.question!, options: r.options!, answer_index: r.answer_index!, explanation: r.explanation! }];
+    const lines = r.lines.map((l) => ({ speaker: l.speaker, text: l.text.replace(/^(男|女|旁白)[：:]\s*/, "") }));
+    const n = hanCount(lines.map((l) => l.text).join(""));
+    if (!inRange(n, LENGTH[category])) problems.push(`spoken text: ${n} characters, needs ${LENGTH[category].min}–${LENGTH[category].max}`);
+    if (category === "listening_p1" && new Set(lines.map((l) => l.speaker)).size < 2) problems.push("a short dialogue needs both 男 and 女");
+    if (lines.some((l) => hanCount(l.text) > 70)) problems.push("one spoken line is too long (max 70 characters)");
+    lines.forEach((l, i) => noLatin(`line ${i + 1}`, l.text, problems));
+    qs.forEach((q, i) => {
+      if (new Set(q.options).size !== 4) problems.push(`question ${i + 1}: the 4 options must differ`);
+      if (q.options.some((o) => hanCount(o) > 12)) problems.push(`question ${i + 1}: options must be short (max 12 characters)`);
+      if (q.options.some((o) => /^[A-D][\s.．、]/.test(o))) problems.push(`question ${i + 1}: options must not start with a letter`);
+    });
+    if (problems.length) return { ok: false, problems };
+    const answers: Letter[] = [];
+    const questions = qs.map((q) => {
+      const order = shuffle(q.options.map((text, i) => ({ text, i })), rng);
+      answers.push(LETTERS[order.findIndex((o) => o.i === q.answer_index)]!);
+      return { question: q.question.replace(/^(问|★)[：:]?\s*/, ""), options: order.map((o, k) => ({ key: LETTERS[k]!, text: o.text })) };
+    });
+    return {
+      ok: true,
+      value: {
+        payload: { lines, questions }, itemCount: questions.length, topic: r.topic,
+        answerKey: { answers, explanations: qs.map((q) => q.explanation) },
+        text: lines.map((l) => l.text).join("") + qs.map((q) => q.question + q.options.join("")).join(""),
       },
     };
   }

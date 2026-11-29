@@ -14,7 +14,12 @@ export const READING_CATEGORIES = [
   "reading_p2_long",
   "reading_p3",
 ] as const;
-export type ReadingCategory = (typeof READING_CATEGORIES)[number];
+export const LISTENING_CATEGORIES = ["listening_p1", "listening_p2"] as const;
+/** auto-graded (multiple choice / gap) questions: reading and listening share serving, grading and history */
+export const OBJECTIVE_CATEGORIES = [...READING_CATEGORIES, ...LISTENING_CATEGORIES] as const;
+export type ReadingCategory = (typeof OBJECTIVE_CATEGORIES)[number];
+export type ListeningCategory = (typeof LISTENING_CATEGORIES)[number];
+export const isListening = (c: string): c is ListeningCategory => c.startsWith("listening");
 
 /** the marker for a gap in a sentence or dialogue line (P1); P3 passages use [[1]], [[2]], … */
 export const BLANK = "（　）";
@@ -38,7 +43,17 @@ export const P3Payload = z.object({
   options: z.array(Option).min(3).max(4),
 });
 
+/** 听力: what is said (男 = man, 女 = woman, 旁白 = narrator) and the questions; the transcript is shown after answering */
+export const Speaker = z.enum(["男", "女", "旁白"]);
+export const ListeningPayload = z.object({
+  lines: z.array(z.object({ speaker: Speaker, text: z.string() })).min(1).max(10),
+  questions: z.array(Choice).min(1).max(2),
+});
+export type ListeningPayload = z.infer<typeof ListeningPayload>;
+
 export const PAYLOAD = {
+  listening_p1: ListeningPayload,
+  listening_p2: ListeningPayload,
   reading_p1_sentence: P1SentencePayload,
   reading_p1_dialog: P1DialogPayload,
   reading_p2_short: P2ShortPayload,
@@ -50,7 +65,7 @@ export type P1SentencePayload = z.infer<typeof P1SentencePayload>;
 export type P1DialogPayload = z.infer<typeof P1DialogPayload>;
 export type P2Payload = z.infer<typeof P2LongPayload>;
 export type P3Payload = z.infer<typeof P3Payload>;
-export type ReadingPayload = P1SentencePayload | P1DialogPayload | P2Payload | P3Payload;
+export type ReadingPayload = P1SentencePayload | P1DialogPayload | P2Payload | P3Payload | ListeningPayload;
 
 export const AnswerKey = z.object({
   answers: z.array(Letter).min(1),
@@ -65,6 +80,8 @@ export const LENGTH = {
   reading_p2_short: { min: 50, max: 90 }, // passage
   reading_p2_long: { min: 100, max: 200 },
   reading_p3: { min: 120, max: 220 }, // passage with the answers filled in
+  listening_p1: { min: 20, max: 70 }, // whole dialogue
+  listening_p2: { min: 60, max: 200 },
 } as const;
 
 export const CATEGORY_INFO: Record<ReadingCategory, { title: string; zh: string; numbers: string; about: string }> = {
@@ -73,6 +90,8 @@ export const CATEGORY_INFO: Record<ReadingCategory, { title: string; zh: string;
   reading_p2_short: { title: "Bacaan pendek", zh: "阅读理解", numbers: "43–50", about: "1 teks, 1 pertanyaan" },
   reading_p2_long: { title: "Bacaan panjang", zh: "阅读理解", numbers: "51–57", about: "1 teks, 2–3 pertanyaan" },
   reading_p3: { title: "Isi kalimat", zh: "选句填空", numbers: "58–64", about: "1 cerita, 3–4 bagian kosong" },
+  listening_p1: { title: "Dialog pendek", zh: "听力 第一部分", numbers: "1–14", about: "2–3 kalimat, 1 pertanyaan" },
+  listening_p2: { title: "Dialog & teks panjang", zh: "听力 第二部分", numbers: "15–32", about: "dialog/teks, 1–2 pertanyaan" },
 };
 
 /** Han characters only (what "字" counts) */
@@ -82,6 +101,7 @@ export const hanCount = (s: string) => (s.match(/\p{Script=Han}/gu) ?? []).lengt
 export function itemCount(category: ReadingCategory, payload: ReadingPayload): number {
   if (category === "reading_p1_sentence" || category === "reading_p1_dialog") return (payload as P1SentencePayload).items.length;
   if (category === "reading_p3") return (payload as P3Payload).options.length;
+  if (isListening(category)) return (payload as ListeningPayload).questions.length;
   return (payload as P2Payload).questions.length;
 }
 

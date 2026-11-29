@@ -13,7 +13,7 @@
 import { parseArgs } from "node:util";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { createDb, question, userCard, vocab } from "@arise/db";
-import { READING_CATEGORIES, type ReadingCategory } from "@arise/shared";
+import { OBJECTIVE_CATEGORIES, type ReadingCategory } from "@arise/shared";
 import { ClaudeCliProvider } from "./llm.ts";
 import { build, type Built, rawSchema } from "./reading/build.ts";
 import { hsk4Ids, makeLexicon, segment } from "./reading/level.ts";
@@ -32,13 +32,14 @@ const { values: opt } = parseArgs({
 
 const BATCH: Record<ReadingCategory, number> = {
   reading_p1_sentence: 3, reading_p1_dialog: 3, reading_p2_short: 6, reading_p2_long: 4, reading_p3: 4,
+  listening_p1: 6, listening_p2: 4,
 };
 const ROUNDS = 3;
 
 const categories: ReadingCategory[] = opt.category === "all"
-  ? [...READING_CATEGORIES]
+  ? [...OBJECTIVE_CATEGORIES]
   : opt.category!.split(",").map((c) => {
-      if (!(READING_CATEGORIES as readonly string[]).includes(c)) throw new Error(`unknown category ${c}; use one of ${READING_CATEGORIES.join(", ")} or all`);
+      if (!(OBJECTIVE_CATEGORIES as readonly string[]).includes(c)) throw new Error(`unknown category ${c}; use one of ${OBJECTIVE_CATEGORIES.join(", ")} or all`);
       return c as ReadingCategory;
     });
 

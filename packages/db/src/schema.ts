@@ -187,6 +187,27 @@ export const writingSubmission = pgTable("writing_submission", {
 }, (t) => [index("writing_submission_user_idx").on(t.userId, t.createdAt), index("writing_submission_status_idx").on(t.status)]);
 
 /** One report per user per question, so "2+ reports" means 2+ different people */
+/** words a user got wrong in Reading/Writing; they join the "kata lemah" flashcard deck until reviewed well twice */
+export const weakWord = pgTable("weak_word", {
+  userId: userRef(),
+  vocabId: integer("vocab_id").notNull().references(() => vocab.id, { onDelete: "cascade" }),
+  source: text("source").notNull(), // "reading" | "writing"
+  hits: integer("hits").notNull().default(1),
+  goodReviews: smallint("good_reviews").notNull().default(0),
+  lastAt: tsz("last_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.userId, t.vocabId] })]);
+
+/** a timed mock exam: which questions it holds (plan), what was answered, and the result */
+export const mockTest = pgTable("mock_test", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: userRef(),
+  plan: jsonb("plan").notNull(), // [{ section, questionId, category, from, to }]
+  answers: jsonb("answers"),
+  result: jsonb("result"),
+  createdAt: tsz("created_at").notNull().defaultNow(),
+  finishedAt: tsz("finished_at"),
+}, (t) => [index("mock_test_user_idx").on(t.userId, t.createdAt)]);
+
 export const questionReport = pgTable("question_report", {
   id: bigserial("id", { mode: "number" }).primaryKey(),
   userId: userRef(),

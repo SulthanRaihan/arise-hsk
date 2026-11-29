@@ -140,13 +140,13 @@ function Session({ category }: { category: WritingCategory }) {
           ) : (
             <>
               <div className="wr-topic"><small>Topik</small><b className="han">{payload.topic.zh}</b><span>{payload.topic.id}</span></div>
-              <p className="rd-instr">Tulis paragraf minimal 80 karakter tentang topik ini yang memakai semua kata berikut.</p>
-              <div className="wr-words">
+              <p className="rd-instr">{payload.words.length ? "Tulis paragraf minimal 80 karakter tentang topik ini yang memakai semua kata berikut." : "Karangan simulasi ujian: tulis paragraf minimal 80 karakter tentang topik ini, bebas memakai kata apa saja."}</p>
+              {payload.words.length > 0 && <div className="wr-words">
                 {payload.words.map((w) => {
                   const used = text.includes(w.hanzi);
                   return <span key={w.id} className={`wr-word ${used ? "used" : ""}`} title={`${w.pinyin} — ${w.meaning}`}><span className="han">{w.hanzi}</span><small>{w.pinyin}</small></span>;
                 })}
-              </div>
+              </div>}
             </>
           )}
           <textarea ref={area} className="wr-input han" value={text} disabled={locked || busy}

@@ -12,6 +12,15 @@ const COMMON = `Aturan umum:
 - Tiap soal dalam satu batch memakai topik berbeda.`;
 
 const GUIDE: Record<ReadingCategory, string> = {
+  listening_p1: `Tipe: 听力 第一部分 (soal 1–14). Satu soal = dialog pendek 2–3 kalimat antara 男 (pria) dan 女 (wanita), lalu satu pertanyaan yang dibacakan (question, tanpa "问："), dan 4 pilihan singkat (1–8 karakter, tanpa huruf A–D).
+- Total teks dialog 20–70 karakter. Bahasa lisan alami.
+- Jawaban butuh pemahaman (sering parafrase/kesimpulan), bukan sekadar mengulang kata; pengecoh menyebut hal lain yang ada atau mirip.
+Contoh resmi (pilihan): A 推迟了 B 任务复杂 C 没订旅馆 D 由小周负责 · A 厕所对面 B 院子里面 C 大厅旁边 D 餐厅后面`,
+  listening_p2: `Tipe: 听力 第二部分 (soal 15–32). Pilih salah satu bentuk:
+(a) dialog 4–6 baris 男/女 + 1 pertanyaan, atau
+(b) teks monolog (speaker 旁白, 1–3 baris) 90–180 karakter + 2 pertanyaan tentang bagian berbeda.
+- Total teks 60–200 karakter. Pilihan 4, singkat (1–10 karakter), tanpa huruf A–D. Pertanyaan tanpa "问：".
+Contoh resmi (pilihan): A 洗毛衣 B 点外卖 C 寄快递 D 买酸奶 · A 兴趣相同 B 感情很好 C 每天都散步 D 结婚十年了`,
   reading_p1_sentence: `Tipe: 选词填空 (soal 33–37). Satu soal = 5 kalimat, masing-masing dengan tepat satu tempat kosong ditulis ${BLANK}.
 - answer = kata yang tepat mengisi kosong itu; 5 kata jawaban berbeda + 1 distractor (pengecoh) yang tidak cocok di kalimat mana pun.
 - Ke-6 kata sebaiknya satu kelas kata campuran (kata kerja, kata sifat, keterangan, kata benda), 1–4 karakter, sebaiknya kosakata HSK 4.
@@ -43,7 +52,7 @@ sentences: 走遍了中国几乎所有的省 / 他说自己从小就很喜欢动
 };
 
 export function generatePrompt(category: ReadingCategory, n: number, targets: TargetWord[], avoid: string[]) {
-  return `Kamu penulis soal ujian HSK 4 (HSK 3.0, format 样卷 2025). Buat ${n} soal Reading.
+  return `Kamu penulis soal ujian HSK 4 (HSK 3.0, format 样卷 2025). Buat ${n} soal ${category.startsWith("listening") ? "Listening (听力)" : "Reading"}.
 
 ${GUIDE[category]}
 
@@ -64,6 +73,10 @@ export function render(category: ReadingCategory, p: ReadingPayload) {
   if (category === "reading_p1_dialog") {
     const q = p as P1DialogPayload;
     return `Pilih kata untuk tiap dialog (satu kata pengecoh tidak dipakai).\n${opts(q.options)}\n${q.items.map((it, i) => `${i + 1}. A：${it.a}\n   B：${it.b}`).join("\n")}`;
+  }
+  if (category === "listening_p1" || category === "listening_p2") {
+    const q = p as unknown as { lines: { speaker: string; text: string }[]; questions: P2Payload["questions"] };
+    return `(teks yang didengar)\n${q.lines.map((l) => `${l.speaker}：${l.text}`).join("\n")}\n${q.questions.map((x, i) => `${i + 1}. 问：${x.question}\n   ${opts(x.options)}`).join("\n")}`;
   }
   if (category === "reading_p3") {
     const q = p as P3Payload;

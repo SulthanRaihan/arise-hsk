@@ -12,3 +12,4 @@ export { schema };
 export * from "./schema.ts";
 export * from "./xp.ts";
 export * from "./league.ts";
+export * from "./weak.ts";

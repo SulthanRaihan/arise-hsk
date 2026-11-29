@@ -40,7 +40,7 @@ function Detail() {
           onActive={() => {}} onPick={() => {}} result={result as AnswerResult} />
       </div>
       <div className="rd-actions">
-        <Link className="big-pill dark sticker" href={`/reading/${q.category}?q=${q.id}`} style={{ ["--shadow" as string]: "var(--blue)" }}>
+        <Link className="big-pill dark sticker" href={`/${q.category.startsWith("listening") ? "listening" : "reading"}/${q.category}?q=${q.id}`} style={{ ["--shadow" as string]: "var(--blue)" }}>
           <RotateCcw size={18} strokeWidth={2.6} /> Kerjakan lagi
         </Link>
         <Link className="pill" href="/history">Riwayat lain</Link>

@@ -1,7 +1,7 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { and, asc, eq, gte, inArray, lte, or, sql, type SQL } from "drizzle-orm";
 import { createEmptyCard, fsrs, type Card, type Grade } from "ts-fsrs";
-import { cardReview, profile, userCard, vocab, vocabExample, vocabLesson, recordActivity } from "@arise/db";
+import { cardReview, inWeakDeck, profile, recordActivity, reviewedWeak, userCard, vocab, vocabExample, vocabLesson } from "@arise/db";
 import { DIRECTIONS, FLASHCARD, LESSONS_4A, startOfLocalDay, xpForCardReview, type Direction } from "@arise/shared";
 import type { AppEnv } from "../app.ts";
 import { db } from "../db.ts";
@@ -141,8 +141,7 @@ export const cardRoutes = new OpenAPIHono<AppEnv>()
       const list = [...rows];
       const get = (g: string) => list.find((r) => r.grp === g);
       const sum = (k: "total" | "seen" | "due") => list.filter((r) => r.grp.startsWith("page:")).reduce((a, r) => a + r[k], 0);
-      const [{ n: weak } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(userCard)
-        .where(and(eq(userCard.userId, userId), eq(userCard.direction, direction), gte(userCard.lapses, FLASHCARD.weakMinLapses)));
+      const [{ n: weak } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(vocab).where(inWeakDeck(userId, vocab.id));
       const [{ n: introduced } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(userCard)
         .where(and(eq(userCard.userId, userId), eq(userCard.direction, direction), gte(userCard.createdAt, dayStart)));
       const pages = list.filter((r) => r.grp.startsWith("page:")).map((r) => ({
@@ -172,7 +171,7 @@ export const cardRoutes = new OpenAPIHono<AppEnv>()
       const { vocabCond, weakOnly } = deckFilter(deck);
       const rows = await db.select({ word: vocab, state: userCard.state, lapses: userCard.lapses }).from(vocab)
         .leftJoin(userCard, and(eq(userCard.vocabId, vocab.id), eq(userCard.userId, userId), eq(userCard.direction, direction)))
-        .where(weakOnly ? gte(userCard.lapses, FLASHCARD.weakMinLapses) : vocabCond)
+        .where(weakOnly ? inWeakDeck(userId, vocab.id) : vocabCond)
         .orderBy(asc(vocab.id));
       const pack = await packWords(rows.map((r) => r.word));
       return c.json({
@@ -202,8 +201,10 @@ export const cardRoutes = new OpenAPIHono<AppEnv>()
       // learning/relearning cards due within the next minutes are shown now ("learn ahead"), so a session never stalls
       const learnAhead = new Date(now.getTime() + FLASHCARD.learnAheadMinutes * 60_000);
       const dueCond = or(lte(userCard.dueAt, now), and(inArray(userCard.state, [1, 3]), lte(userCard.dueAt, learnAhead)));
+      // weak deck: practise its cards even before they are due, but not one reviewed in the last 10 minutes
+      // (otherwise the same cards would come back forever and the session would never end)
       const reviewCond = weakOnly
-        ? and(mine, gte(userCard.lapses, FLASHCARD.weakMinLapses)) // weak deck: practise them even if not due yet
+        ? and(mine, inWeakDeck(userId, userCard.vocabId), or(sql`${userCard.lastReviewAt} is null`, lte(userCard.lastReviewAt, new Date(now.getTime() - 10 * 60_000))))
         : and(mine, dueCond, vocabCond);
 
       const [{ n: dueTotal } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(userCard).innerJoin(vocab, eq(vocab.id, userCard.vocabId)).where(reviewCond);
@@ -212,10 +213,11 @@ export const cardRoutes = new OpenAPIHono<AppEnv>()
 
       const [{ n: introduced } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(userCard)
         .where(and(mine, gte(userCard.createdAt, dayStart)));
-      const newRemaining = weakOnly ? 0 : Math.max(0, (newCap ?? FLASHCARD.newPerDay) - introduced);
+      // weak words met in Reading/Writing but never studied as a card come in as new cards, outside the daily limit
+      const newRemaining = weakOnly ? limit : Math.max(0, (newCap ?? FLASHCARD.newPerDay) - introduced);
       const newCount = Math.min(newRemaining, limit - due.length);
       const fresh = newCount > 0
-        ? await db.select().from(vocab).where(and(vocabCond,
+        ? await db.select().from(vocab).where(and(weakOnly ? inWeakDeck(userId, vocab.id) : vocabCond,
             sql`not exists (select 1 from user_card uc where uc.user_id = ${userId} and uc.direction = ${direction} and uc.vocab_id = ${vocab.id})`))
             .orderBy(shuffle ? sql`random()` : asc(vocab.id)).limit(newCount)
         : [];
@@ -264,6 +266,7 @@ export const cardRoutes = new OpenAPIHono<AppEnv>()
           await tx.insert(userCard).values({ userId, vocabId, direction, ...values, createdAt: now });
         }
         await tx.insert(cardReview).values({ userId, vocabId, direction, rating, reviewedAt: now });
+        await reviewedWeak(tx, userId, vocabId, rating);
         const xp = await recordActivity(tx, userId, xpForCardReview(rating), `card:${vocabId}:${direction}`);
         return { card: { state: next.state, due: next.due.toISOString(), reps: next.reps, lapses: next.lapses }, xp };
       });

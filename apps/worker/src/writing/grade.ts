@@ -3,7 +3,7 @@
  * submission row, which the API set from the account (owner → claude -p, everyone else → Ollama).
  */
 import { and, eq, gte } from "drizzle-orm";
-import { type Db, profile, question, recordActivity, writingSubmission } from "@arise/db";
+import { type Db, markWeak, profile, question, recordActivity, writingSubmission } from "@arise/db";
 import {
   diffChanges, ERROR_TYPES, ParagraphGrade, PictureGrade, PictureKey, type PicturePayload, startOfLocalDay, type VocabSetPayload,
   verdict, type WritingCategory, xpForParagraph, xpForWritingPicture,
@@ -62,7 +62,7 @@ ${rules}`;
   const p = payload as VocabSetPayload;
   return `Kamu guru bahasa Mandarin yang menilai latihan menulis paragraf HSK 4 dari pelajar Indonesia.
 Topik: ${p.topic.zh} (${p.topic.id})
-Kata wajib: ${p.words.map((w) => `${w.hanzi} (${w.meaning})`).join("、")}
+${p.words.length ? `Kata wajib: ${p.words.map((w) => `${w.hanzi} (${w.meaning})`).join("、")}` : "Soal 70 ujian HSK 4: tulis karangan ≥ 80 karakter tentang topik ini. Tidak ada kata wajib — nilai vocabulary dari ketepatan dan keragaman kosakata HSK 4."}
 Paragraf pelajar: ${answer}
 
 Nilai empat aspek, masing-masing 0–25: content (isi & relevansi topik), grammar (tata bahasa), vocabulary (pemakaian kata wajib: kata yang tidak dipakai atau salah pakai mengurangi nilai), fluency (kerapian & kelancaran kalimat). score = jumlah keempatnya.
@@ -138,9 +138,14 @@ export async function gradeSubmission(db: Db, submissionId: string, log = consol
         eq(writingSubmission.status, "graded"), gte(writingSubmission.gradedAt, dayStart)));
       const award = gradedToday.length ? null : category === "writing_picture" ? xpForWritingPicture(grade.score) : xpForParagraph(grade.score);
       const xp = await recordActivity(tx, sub.userId, award, `writing:${sub.id}`);
+      // target words used wrongly (or a picture sentence that missed) go to the weak flashcard deck
+      const weakIds = category === "writing_picture"
+        ? (grade.score < 60 || !(grade as { matchesPicture?: boolean }).matchesPicture ? [(q.payload as PicturePayload).word.id] : [])
+        : (q.payload as VocabSetPayload).words.filter((w) => ("misusedWords" in grade && grade.misusedWords.includes(w.hanzi)) || !sub.answerText.includes(w.hanzi)).map((w) => w.id);
+      const weakAdded = await markWeak(tx, sub.userId, weakIds, "writing");
       await tx.update(writingSubmission).set({
         status: "graded", score: grade.score, gradedAt: new Date(),
-        feedback: { ...prev, ...grade, verdict: verdict(grade.score), xp, provider: llm.name, ms: Date.now() - started },
+        feedback: { ...prev, ...grade, verdict: verdict(grade.score), xp, weakAdded, provider: llm.name, ms: Date.now() - started },
       }).where(eq(writingSubmission.id, sub.id));
     });
     log(`graded ${sub.id} (${category}, ${llm.name}) → ${grade.score} in ${Math.round((Date.now() - started) / 1000)}s`);

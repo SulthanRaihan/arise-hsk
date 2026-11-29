@@ -1,5 +1,7 @@
 "use client";
 import { WithPinyin } from "@/components/WithPinyin";
+import { PenLine } from "lucide-react";
+import { Strokes } from "./Strokes";
 import { Volume2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CardStatus, DecksResponse, Direction, Vocab } from "@/lib/api";
@@ -7,10 +9,10 @@ import type { CardStatus, DecksResponse, Direction, Vocab } from "@/lib/api";
 export type Mode = "srs" | "browse";
 /** "all" | "weak" | "lesson:<n>" | "page:<n>" — the same strings the API takes */
 export type Deck = string;
-export type Settings = { mode: Mode; direction: Direction; deck: Deck; shuffle: boolean; autoSpeak: boolean };
+export type Settings = { mode: Mode; direction: Direction; deck: Deck; shuffle: boolean; autoSpeak: boolean; typing: boolean };
 
 const KEY = "arise.flash.v1";
-const DEFAULTS: Settings = { mode: "srs", direction: "hanzi_to_meaning", deck: "all", shuffle: false, autoSpeak: false };
+const DEFAULTS: Settings = { mode: "srs", direction: "hanzi_to_meaning", deck: "all", shuffle: false, autoSpeak: false, typing: false };
 
 /** settings remembered between visits (per browser) */
 export function useSettings() {
@@ -128,6 +130,15 @@ export function CardView({ v, direction, flipped, onFlip, status, enter }: {
   status?: CardStatus | null; enter: "right" | "left" | "none";
 }) {
   const m = meaning(v);
+  const [strokes, setStrokes] = useState(false);
+  // W opens stroke order for the card on screen
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key === "w" || e.key === "W") && !e.metaKey && !e.ctrlKey && !(e.target as HTMLElement)?.closest?.("input, textarea")) setStrokes(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const hanziFirst = direction === "hanzi_to_meaning";
   const note = v.examples.find((ex) => ex.usageNote)?.usageNote;
   const level = v.hskLevel === 4 ? null : v.hskLevel === 0 ? "LUAR SILABUS" : `HSK ${v.hskLevel}`;
@@ -139,6 +150,8 @@ export function CardView({ v, direction, flipped, onFlip, status, enter }: {
     </button>
   );
   return (
+    <>
+    {strokes && <Strokes word={v.hanzi} onClose={() => setStrokes(false)} />}
     <div className={`fc-slide ${enter !== "none" ? `enter-${enter}` : ""}`}>
     <div className={`fc-card ${flipped ? "flipped" : ""}`}
       onClick={onFlip} role="button" tabIndex={-1} aria-label={flipped ? "Kartu, sisi jawaban" : "Kartu, ketuk untuk membalik"}>
@@ -156,6 +169,8 @@ export function CardView({ v, direction, flipped, onFlip, status, enter }: {
       </div>
       <div className="fc-face back" aria-hidden={!flipped}>
         {speakBtn}
+        <button className="speak stroke-btn" aria-label="Urutan goresan & latihan menulis (W)" title="Urutan goresan & latihan menulis (W)"
+          onClick={(e) => { e.stopPropagation(); setStrokes(true); }}><PenLine size={19} strokeWidth={2.4} /></button>
         <div className="fc-head">
           <div className="fc-hanzi sm">{v.hanzi}</div>
           <div className="fc-pinyin">{v.pinyin}</div>
@@ -184,6 +199,7 @@ export function CardView({ v, direction, flipped, onFlip, status, enter }: {
       </div>
     </div>
     </div>
+    </>
   );
 }
 
