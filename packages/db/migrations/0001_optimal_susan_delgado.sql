@@ -1,0 +1,2 @@
+ALTER TABLE "user_card" ADD COLUMN "created_at" timestamp with time zone DEFAULT now() NOT NULL;--> statement-breakpoint
+CREATE INDEX "user_card_created_idx" ON "user_card" USING btree ("user_id","direction","created_at");

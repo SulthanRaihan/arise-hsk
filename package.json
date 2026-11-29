@@ -1,0 +1,26 @@
+{
+  "name": "arise",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "db:up": "docker compose up -d postgres backup",
+    "db:down": "docker compose down",
+    "db:generate": "pnpm --filter @arise/db generate",
+    "db:migrate": "pnpm --filter @arise/db migrate",
+    "db:seed": "pnpm --filter @arise/db seed",
+    "db:studio": "pnpm --filter @arise/db studio",
+    "db:lessons": "pnpm --filter @arise/db lessons --",
+    "db:enrich": "pnpm --filter @arise/db enrich --"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.13",
+    "typescript": "^7.0.2"
+  }
+}

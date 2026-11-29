@@ -1,0 +1,55 @@
+/** Thin client for /api/v1 (cookies are first-party thanks to the same-origin proxy). */
+export class ApiError extends Error {
+  constructor(public status: number, public code: string) { super(code); }
+}
+
+export async function api<T>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
+  const { json, ...rest } = init ?? {};
+  const res = await fetch(`/api/v1${path}`, {
+    credentials: "include",
+    ...rest,
+    headers: { ...(json !== undefined ? { "Content-Type": "application/json" } : {}), ...rest.headers },
+    body: json !== undefined ? JSON.stringify(json) : rest.body,
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, body.error ?? `http_${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export type Me = {
+  userId: string; email: string; username: string; avatarUrl: string | null; timezone: string;
+  dailyGoal: number; xpToday: number; xpTotal: number; streakCurrent: number; streakBest: number;
+  leagues: { track: "flashcard" | "reading" | "writing"; tier: number; tierId: string }[];
+};
+
+export type Direction = "hanzi_to_meaning" | "meaning_to_hanzi";
+export type Example = { zh: string; pinyin: string | null; translationId: string | null; usageNote: string | null };
+export type Vocab = {
+  id: number; hanzi: string; pinyin: string; pos: string | null; meaningEn: string | null; meaningId: string | null;
+  hskLevel: number; examples: Example[];
+};
+export type DueCard = {
+  vocab: Vocab;
+  isNew: boolean;
+  state: number;
+  preview: Record<"1" | "2" | "3" | "4", string>;
+};
+export type DueResponse = { cards: DueCard[]; dueTotal: number; newIntroducedToday: number; newRemainingToday: number };
+export type ReviewResponse = {
+  card: { state: number; due: string; reps: number; lapses: number };
+  xp: { gained: number; bonus: number; xpToday: number; dailyGoal: number; goalReached: boolean; streak: number; xpTotal: number };
+};
+
+export type DeckStat = { total: number; seen: number; due: number };
+export type DecksResponse = {
+  all: DeckStat;
+  weak: { total: number };
+  lessons: (DeckStat & { lesson: number; zh: string; id: string })[];
+  pages: (DeckStat & { page: number; from: string; to: string })[];
+  newIntroducedToday: number;
+  newPerDay: number;
+};
+export type CardStatus = "new" | "learning" | "review" | "weak";
+export type BrowseResponse = { cards: { vocab: Vocab; status: CardStatus }[] };

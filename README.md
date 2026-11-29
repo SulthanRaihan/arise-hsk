@@ -1,0 +1,110 @@
+# 升 Arise
+
+HSK 4 (HSK 3.0) practice for a small group: flashcards with spaced repetition, Reading and Writing
+questions in the official 样卷 format, XP, streaks and weekly leagues (Bronze → Legend, one ladder
+each for Flashcard, Reading and Writing).
+
+The full product spec is the PRD (`../caffe-design-quizzone/Arise — PRD & Desain Teknis MVP rev.pdf`).
+
+## Status
+
+| PRD step | State |
+|---|---|
+| 1. docker-compose: Postgres 16 + daily backup | done |
+| 2. Monorepo, Better Auth, vocabulary seed | done — HSK 4 + 4A lesson words have Indonesian meanings, 2 examples, usage note |
+| 3. Flashcards + ts-fsrs, XP, streak, daily goal | done (web) — see "Flashcards" below |
+| 4–7. Question bank, Reading, Writing, leaderboards, mobile | later |
+
+## Layout
+
+```
+apps/web         Next.js 16 — login, home, flashcards; /api/* proxied to the API (same origin)
+apps/api         Hono + Better Auth — REST under /api/v1, auth under /api/auth
+packages/db      Drizzle schema, migrations, vocabulary seed
+packages/shared  rules in one file (XP, quota, tiers, categories) + zod schemas
+infra/backup     daily pg_dump script
+```
+
+Rules live in `packages/shared/src/config.ts`. Change numbers there, not in the API.
+
+## Dev setup (macOS)
+
+Already installed on the dev Mac: Node, pnpm, Colima (Docker engine), docker, docker compose.
+
+```bash
+colima start --cpu 4 --memory 6        # Docker engine (once per boot)
+cp .env.example .env                    # then fill POSTGRES_PASSWORD, DATABASE_URL, BETTER_AUTH_SECRET
+pnpm install
+pnpm db:up                              # postgres + backup containers
+pnpm db:migrate
+pnpm db:seed                            # HSK 1–4: 2,000 words + English glosses
+pnpm db:lessons                         # New HSK Course 4A: word → lesson (adds 33 textbook-only words)
+pnpm db:enrich                          # owner only: Indonesian meanings + examples via `claude -p` (see below)
+pnpm dev                                # API :8787 + web http://localhost:3000
+```
+
+Checks: `pnpm typecheck`, `pnpm test`.
+
+## Flashcards
+
+Two modes, both with the same decks and a shuffle switch:
+
+- **Hafalan** — spaced repetition (FSRS). Due cards first, then up to 20 new words a day per direction;
+  "+10 kata baru" raises today's limit for one session. Ratings give XP.
+- **Jelajah** — read a deck like a book (forward/back, swipe on phones). Changes no schedule and gives no XP.
+
+Decks: all HSK 4 (syllabus order), New HSK Course 4A lessons 1–10, the 21 pages of the vocabulary PDF
+(48 words a page, syllabus order — computed, not stored), and weak words (forgotten ≥2×).
+
+Shortcuts: Space / ↑ ↓ flip · ← → previous/next (Jelajah) or Lupa/Bisa (Hafalan) · 1–4 rate · S audio ·
+R reshuffle · Home/End · Esc back.
+
+Lesson data: `packages/db/data/hsk4a-lessons.ts`, typed from the book's 词语表 (pp. 120–126). Words marked `*`
+(beyond the syllabus) that the syllabus data lacks are added with `hsk_level = 0` so lesson decks are complete;
+they appear only in lesson decks.
+
+## Vocabulary content (`pnpm db:enrich`)
+
+Generates the Indonesian meaning, a concise English meaning, 2 example sentences and a usage note per
+word with the owner's own `claude -p` login, validates them (each sentence must contain the word, ids
+must match) and stores them statically. Re-runnable: only words still missing content are processed.
+
+- One-time: `claude auth login` (Claude Pro). Usage counts against the Pro plan's limits; the dollar figure the
+  script prints is the CLI's API-price estimate, not a charge (keep "extra usage" off in claude.ai settings).
+- The script starts the CLI with `--strict-mcp-config --disable-slash-commands --setting-sources project`
+  and a short `--system-prompt`. Without these, every call also carries the user's MCP servers, skills and
+  plugins (~160k tokens): measured $0.65 vs $0.02 for the same 5 words.
+- Options: `--limit 20`, `--ids 1001,1385`, `--level 4` (`--level 0` = textbook-only words), `--batch 20`, `--concurrency 3`, `--model sonnet`, `--force`.
+
+## Server (Arch Linux)
+
+Host needs only: `docker`, `docker-compose`, `openssh`, a firewall.
+
+```bash
+sudo pacman -S --needed docker docker-compose docker-buildx openssh ufw git
+sudo systemctl enable --now docker sshd ufw
+sudo usermod -aG docker $USER            # log out/in afterwards
+sudo ufw default deny incoming && sudo ufw allow ssh && sudo ufw enable
+```
+
+Keep the laptop awake with the lid closed: set `HandleLidSwitch=ignore` (and `HandleLidSwitchExternalPower=ignore`)
+in `/etc/systemd/logind.conf`, then `sudo systemctl restart systemd-logind`.
+SSH: key-only (`PasswordAuthentication no` in `/etc/ssh/sshd_config`). Read the Arch news before `pacman -Syu`,
+and take a backup before big updates.
+
+Friends reach the server through Tailscale or a Cloudflare Tunnel; no router ports are opened.
+
+## Data sources and credits
+
+- Vocabulary: [hsk-3.0-vocabulary-dataset](https://github.com/uranbekanarbaev/hsk-3.0-vocabulary-dataset)
+  (transcription of the HSK syllabus, Nov 2025, © Center for Language Education and Cooperation).
+  Downloaded at seed time from a pinned commit, not stored in this repo.
+- English glosses: [CC-CEDICT](https://cc-cedict.org), CC BY-SA 4.0. Credit it in the app's about page.
+
+## Rules that must not break
+
+- `answer_key` is never sent to the client.
+- Quotas are counted per item, not per set.
+- Never commit `.env` or Claude credentials.
+- Friends' writing is never graded through the owner's Claude Pro login (Anthropic's terms); only the
+  owner's own submissions use `claude -p`, everyone else goes to the local Ollama model.

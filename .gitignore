@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.turbo/
+.next/
+*.tsbuildinfo
+.DS_Store
+
+# secrets — never commit
+.env
+.env.*
+!.env.example
+claude-credentials/
+
+# local data
+backups/
+packages/db/.cache/
