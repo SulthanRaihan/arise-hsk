@@ -153,6 +153,8 @@ Friends reach the server through Tailscale or a Cloudflare Tunnel; no router por
 
 - UI effects: [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx) (MIT), vendored in
   `apps/web/public/sakuga-vfx/` and driven from `apps/web/lib/fx.ts`. Icons: [Lucide](https://lucide.dev) (ISC).
+- Pinyin in explanations: [pinyin-pro](https://github.com/zh-lx/pinyin-pro) (MIT), grouped by word with the HSK 1–4
+  list in `packages/shared/src/hsk-words.ts`.
 
 - Vocabulary: [hsk-3.0-vocabulary-dataset](https://github.com/uranbekanarbaev/hsk-3.0-vocabulary-dataset)
   (transcription of the HSK syllabus, Nov 2025, © Center for Language Education and Cooperation).

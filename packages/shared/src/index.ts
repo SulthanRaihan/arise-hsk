@@ -6,3 +6,4 @@ export * from "./writing.ts";
 export * from "./league.ts";
 export * from "./diff.ts";
 export * from "./writing-topics.ts";
+export * from "./hsk-words.ts";

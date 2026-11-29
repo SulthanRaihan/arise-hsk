@@ -1,4 +1,5 @@
 "use client";
+import { WithPinyin } from "@/components/WithPinyin";
 /** The graded result of a writing submission (also shown in the history). */
 import { useState } from "react";
 import { ERROR_LABEL, type WritingCategory } from "@arise/shared";
@@ -63,7 +64,7 @@ export function Result({ sub, category }: { sub: WritingSubmission; category: Wr
             <li key={i}>
               <span className="wr-tag">{ERROR_LABEL[e.type]}</span>
               <span className="han"><s>{e.wrong}</s> → <b>{e.right || "(hapus)"}</b></span>
-              <span className="wr-note">{e.note}</span>
+              <span className="wr-note"><WithPinyin text={e.note} /></span>
             </li>
           ))}
         </ul>
@@ -81,7 +82,7 @@ export function Result({ sub, category }: { sub: WritingSubmission; category: Wr
           {!!fb.misusedWords?.length && <>Salah pakai: <span className="han">{fb.misusedWords.join("、")}</span>.</>}
         </p>
       )}
-      {fb.tip && <p className="fc-note"><b>Tips:</b> {fb.tip}</p>}
+      {fb.tip && <p className="fc-note"><b>Tips:</b> <WithPinyin text={fb.tip} /></p>}
       {fb.sample && (
         showSample
           ? <div className="wr-sample"><b>Contoh jawaban</b><p className="han">{fb.sample}</p><p className="muted">{fb.samplePinyin}</p><p>{fb.sampleTranslation}</p></div>

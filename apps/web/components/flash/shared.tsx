@@ -1,4 +1,5 @@
 "use client";
+import { WithPinyin } from "@/components/WithPinyin";
 import { Volume2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CardStatus, DecksResponse, Direction, Vocab } from "@/lib/api";
@@ -179,7 +180,7 @@ export function CardView({ v, direction, flipped, onFlip, status, enter }: {
             ))}
           </div>
         )}
-        {note && <p className="fc-note"><b>Catatan:</b> {note}</p>}
+        {note && <p className="fc-note"><b>Catatan:</b> <WithPinyin text={note} /></p>}
       </div>
     </div>
     </div>

@@ -1,4 +1,5 @@
 "use client";
+import { WithPinyin } from "@/components/WithPinyin";
 /**
  * The five reading layouts (official 样卷 order). Two interactions:
  * - gap questions (P1 sentence/dialog, P3): pick a gap, then a word/sentence chip (or press its letter);
@@ -27,7 +28,7 @@ function Explain({ result, i }: { result: AnswerResult | null; i: number }) {
   if (!r) return null;
   return (
     <div className={`rd-explain ${r.correct ? "ok" : "bad"}`}>
-      <b>{r.correct ? "Benar" : `Salah — jawaban: ${r.answer}`}</b> {r.explanation}
+      <b>{r.correct ? "Benar" : `Salah — jawaban: ${r.answer}`}</b> <WithPinyin text={r.explanation} />
     </div>
   );
 }

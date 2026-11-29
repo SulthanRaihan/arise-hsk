@@ -433,6 +433,10 @@ a { color: inherit; }
 .lb-rules svg { margin-top: 1px; }
 .lb-step { text-decoration: none; }
 .pill { text-decoration: none; }
+/* pinyin after quoted Chinese in explanations */
+.py-run { white-space: normal; }
+.py { font-size: .86em; font-weight: 500; color: #6b5f8a; font-style: italic; margin-right: .15em; }
+.wr-explain .py, .rd-explain .py { color: #5a4f78; }
 .hs-list { width: min(620px, 100%); margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .hs-item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 10px 14px; border: 2.5px solid #000; border-radius: 16px; background: #fff; text-decoration: none; transition: transform .35s var(--spring), box-shadow .2s; }
 .hs-item:hover { transform: translateY(-2px); box-shadow: 3px 4px 0 var(--blue); }
