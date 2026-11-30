@@ -59,7 +59,7 @@ services:
   # ---------- the app (profile "app") ----------
   api:
     profiles: [app]
-    build: { context: ., target: app }
+    build: { context: ., target: app, network: host }  # host net: build traffic follows the host VPN
     image: arise-app
     restart: unless-stopped
     depends_on: { postgres: { condition: service_healthy } }
@@ -78,7 +78,7 @@ services:
 
   worker:
     profiles: [app]
-    build: { context: ., target: worker }
+    build: { context: ., target: worker, network: host }
     image: arise-worker
     restart: unless-stopped
     depends_on: { postgres: { condition: service_healthy } }
