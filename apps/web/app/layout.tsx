@@ -9,7 +9,7 @@ const pixel = Silkscreen({ subsets: ["latin"], weight: ["400", "700"], variable:
 const sc = Noto_Sans_SC({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-sc", preload: false });
 
 export const metadata: Metadata = { title: "升 Arise — HSK 4", description: "Latihan HSK 4: flashcard, reading, writing" };
-export const viewport: Viewport = { themeColor: "#ffb2d1", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#ffb2d1", width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false }; // app-like: no pinch zoom
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
