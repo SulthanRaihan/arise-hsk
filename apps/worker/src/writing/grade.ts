@@ -62,7 +62,7 @@ Kata wajib: ${p.word.hanzi} (${p.word.pinyin}) — ${p.word.meaning}
 Isi gambar: ${k.success ? k.data.scene : p.image.alt}
 Jawaban pelajar: ${answer}
 
-Nilai: (1) kata wajib dipakai dengan benar, (2) tata bahasa, (3) kalimat cocok dengan gambar (matchesPicture; cukup masuk akal, tidak harus persis). Kalimat yang tidak cocok dengan gambar paling tinggi 70.
+Nilai: (1) kata wajib dipakai dengan benar, (2) tata bahasa, (3) kalimat cocok dengan gambar (matchesPicture; cukup masuk akal, tidak harus persis). Jika kalimat membicarakan hal lain yang tidak ada hubungannya dengan gambar, matchesPicture = false dan skor paling tinggi 40, walaupun tata bahasanya benar.
 ${rules}`;
   }
   const p = payload as VocabSetPayload;
@@ -135,6 +135,16 @@ export async function gradeSubmission(db: Db, submissionId: string, log = consol
     if ("misusedWords" in grade) {
       const targets = (q.payload as VocabSetPayload).words.map((w) => w.hanzi);
       grade.misusedWords = grade.misusedWords.filter((w) => targets.includes(w) && sub.answerText.includes(w));
+    }
+    // off-context answers must score badly in code too, not only when the model obeys the prompt
+    const OFF_PICTURE_MAX = 40;
+    if (category === "writing_picture" && !(grade as { matchesPicture?: boolean }).matchesPicture) grade.score = Math.min(grade.score, OFF_PICTURE_MAX);
+    if ("aspects" in grade) {
+      const targets = (q.payload as VocabSetPayload).words.map((w) => w.hanzi);
+      if (targets.length) {
+        const used = targets.filter((w) => sub.answerText.includes(w)).length;
+        grade.aspects.vocabulary = Math.min(grade.aspects.vocabulary, Math.round((25 * used) / targets.length));
+      }
     }
     if ("aspects" in grade) grade.score = grade.aspects.content + grade.aspects.grammar + grade.aspects.vocabulary + grade.aspects.fluency;
     // keep only errors that quote the student's text, so highlighting never points at nothing
