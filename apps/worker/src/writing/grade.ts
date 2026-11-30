@@ -5,7 +5,7 @@
 import { and, eq, gte } from "drizzle-orm";
 import { type Db, markWeak, profile, question, recordActivity, writingSubmission } from "@arise/db";
 import {
-  diffChanges, ERROR_TYPES, ParagraphGrade, PictureGrade, PictureKey, type PicturePayload, startOfLocalDay, type VocabSetPayload,
+  diffChanges, ERROR_TYPES, hanCount, ParagraphGrade, PictureGrade, PictureKey, type PicturePayload, startOfLocalDay, type VocabSetPayload,
   verdict, type WritingCategory, xpForParagraph, xpForWritingPicture,
 } from "@arise/shared";
 import * as OpenCC from "opencc-js";
@@ -40,6 +40,7 @@ const LEAN_RULES = `Isi JSON:
 - errors: hanya kesalahan nyata. wrong = potongan PERSIS dari jawaban pelajar, right = penggantinya, type = grammar | word_choice | word_order | wrong_char | punctuation, note = 1–2 kalimat BAHASA INDONESIA: kenapa salah dan aturan/pola yang benar (sebut polanya, mis. "A 的 B").
 - tip: 1–2 kalimat tips praktis dalam BAHASA INDONESIA, boleh dengan contoh hanzi pendek.
 - Kalimat yang sudah benar dan wajar JANGAN diubah atau dipendekkan; jangan menghapus kata wajib.
+- Periksa kesalahan umum pelajar: 是 langsung di depan kata sifat (比赛是成功 → 比赛很成功), 每…都, 很 + kata sifat + 了, 的/地/得, posisi keterangan waktu/tempat sebelum kata kerja.
 - Skor: 85–100 benar, 60–84 hampir benar, 0–59 salah. Jika ada kesalahan tata bahasa, skor di bawah 90.
 note dan tip WAJIB bahasa Indonesia, bukan bahasa Mandarin. ${HANZI_RULE}`;
 
@@ -75,6 +76,71 @@ Nilai empat aspek, masing-masing 0–25: content (isi & relevansi topik), gramma
 ${lean ? "" : `misusedWords: kata wajib yang dipakai dengan makna/tata bahasa yang salah (bukan yang tidak dipakai).
 sample: contoh paragraf 80–120 karakter tentang topik yang sama dan memakai SEMUA kata wajib.
 `}${rules}`;
+}
+
+type GradeError = { type: (typeof ERROR_TYPES)[number]; wrong: string; right: string; note: string };
+const isId = (t: string) => (t.match(/[A-Za-z]/g) ?? []).length > (t.match(/\p{Script=Han}/gu) ?? []).length;
+const PUNCT = /^[\s，。！？、；：“”‘’（）《》…—·,.!?;:]*$/u;
+/** a label the code can be sure of: missing/extra words are grammar, the same characters moved are word order */
+function obviousType(e: GradeError): GradeError["type"] | null {
+  if (PUNCT.test(e.wrong) && PUNCT.test(e.right)) return "punctuation";
+  if (!e.wrong || !e.right || e.right.includes(e.wrong) || e.wrong.includes(e.right)) return "grammar";
+  if ([...e.wrong].sort().join("") === [...e.right].sort().join("")) return "word_order";
+  return null;
+}
+const EXPLAIN_SCHEMA = obj({ penjelasan: { type: "array", items: s }, tips: s });
+/** the changed part only, without the shared characters the diff keeps around it: 赛是 → 赛很 becomes 是 → 很 */
+function core(a: string, b: string): [string, string] {
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  let j = 0;
+  while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  const ca = a.slice(i, a.length - j), cb = b.slice(i, b.length - j);
+  // keep a word around a pure insertion/deletion so the line still reads: 每个人 → 每个人都
+  return ca && cb ? [ca, cb] : [a, b];
+}
+
+/** the most common HSK 4 slips get a fixed, correct explanation instead of the model's guess */
+function knownNote(answer: string, wrong: string, right: string): string {
+  const [a, b] = core(wrong, right);
+  if (b.endsWith("都") && !a.includes("都") && answer.includes("每"))
+    return "Kalimat dengan 每 (setiap) hampir selalu memakai 都 sebelum kata kerja/sifat: 每个人都很激动。";
+  if (a === "是" && /^(很|非常|特别|真|太)$/.test(b))
+    return "是 tidak dipakai langsung di depan kata sifat. Pakai 很/非常 + kata sifat (比赛很成功), atau pola 是……的 (比赛是成功的).";
+  if (wrong.endsWith("了") && right === wrong.slice(0, -1) && /很|非常|特别/.test(answer))
+    return "很/非常 + kata sifat menggambarkan keadaan, jadi tidak perlu 了: 大家很激动, bukan 大家很激动了。";
+  return "";
+}
+
+/**
+ * Second, narrow pass for a small model: the changes are already known, so it only has to explain each one.
+ * Indonesian system prompt, Indonesian field names and one worked example: without them qwen2.5:7b explains
+ * in Chinese. Failure keeps what we have.
+ */
+export async function explainChanges(llm: LLMProvider, answer: string, corrected: string, errors: GradeError[], tip: string) {
+  const fixed = errors.map((e) => ({ ...e, type: obviousType(e) ?? "word_choice" as const, note: knownNote(answer, e.wrong, e.right) || e.note })).map((e) => (knownNote(answer, e.wrong, e.right) ? { ...e, type: "grammar" as const } : e));
+  if (!fixed.length || (fixed.every((e) => e.note) && tip)) return { errors: fixed, tip };
+  const list = fixed.map((e, i) => { const [a, b] = core(e.wrong, e.right); return `${i + 1}. 「${a || "(tidak ada)"}」 → 「${b || "(dihapus)"}」`; }).join("\n");
+  try {
+    const r = await llm.json(`Tugas: jelaskan kesalahan kalimat bahasa Mandarin seorang pelajar Indonesia (HSK 4). Tulis penjelasan dalam BAHASA INDONESIA; hanzi hanya untuk contoh, aksara sederhana (简体字).
+
+Kalimat pelajar: ${answer}
+Kalimat benar: ${corrected}
+Perubahan:
+${list}
+
+Contoh gaya jawaban (untuk kasus lain):
+{"penjelasan":["Kata 在 + tempat diletakkan sebelum kata kerja, bukan sesudahnya: 我在家吃饭, bukan 我吃饭在家."],"tips":"Ingat urutan dasar: subjek + waktu + tempat + kata kerja."}
+
+Balas JSON: penjelasan = array berisi ${fixed.length} kalimat bahasa Indonesia (satu per perubahan, urutan sama): kenapa bentuk pelajar salah dan aturan/pola yang benar. tips = satu tips praktis bahasa Indonesia.`,
+      EXPLAIN_SCHEMA, { system: "Kamu guru bahasa Mandarin yang selalu menjelaskan dalam bahasa Indonesia. Balas hanya JSON." });
+    const d = r.data as { penjelasan?: unknown[]; tips?: unknown };
+    const ok = (t: unknown): t is string => typeof t === "string" && isId(t) && t.length <= 400;
+    const out = fixed.map((e, i) => { const n = d.penjelasan?.[i]; return { ...e, note: e.note || (ok(n) ? toSimplified(n.trim()) : "") }; });
+    return { errors: out, tip: tip || (ok(d.tips) ? toSimplified(d.tips.trim()) : "") };
+  } catch {
+    return { errors: fixed, tip };
+  }
 }
 
 export function providerFor(name: string | null): LLMProvider {
@@ -115,13 +181,15 @@ export async function gradeSubmission(db: Db, submissionId: string, log = consol
     if (grade.sample) grade.sample = toSimplified(grade.sample);
     if (lean) {
       // a small model rewrites well but lists errors and scores poorly: derive both from what it changed
-      const isId = (t: string) => (t.match(/[A-Za-z]/g) ?? []).length > (t.match(/\p{Script=Han}/gu) ?? []).length;
+      // a correction that adds a lot (a whole new sentence) is the model writing its own answer, not fixing this one
+      if (hanCount(grade.corrected) - hanCount(sub.answerText) > Math.max(6, hanCount(sub.answerText) * 0.3)) grade.corrected = sub.answerText.trim();
       const changes = diffChanges(sub.answerText.trim(), grade.corrected.trim());
       grade.errors = changes.slice(0, 12).map((c) => {
         const said = grade!.errors.find((e) => e.wrong && (c.wrong.includes(e.wrong) || e.wrong.includes(c.wrong)));
-        return { type: said?.type ?? "grammar", wrong: c.wrong, right: c.right, note: said && isId(said.note) ? said.note : "" };
+        return { type: said?.type ?? "grammar", wrong: c.wrong, right: c.right, note: said && isId(said.note) && said.note.length <= 400 ? said.note : "" };
       });
       if (!isId(grade.tip)) grade.tip = "";
+      Object.assign(grade, await explainChanges(llm, sub.answerText.trim(), grade.corrected.trim(), grade.errors, grade.tip));
       const k = changes.length;
       if ("aspects" in grade) {
         grade.aspects.grammar = Math.min(grade.aspects.grammar, Math.max(0, 25 - 4 * k));
