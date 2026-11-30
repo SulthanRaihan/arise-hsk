@@ -80,6 +80,14 @@ sample: contoh paragraf 80–120 karakter tentang topik yang sama dan memakai SE
 
 type GradeError = { type: (typeof ERROR_TYPES)[number]; wrong: string; right: string; note: string };
 const isId = (t: string) => (t.match(/[A-Za-z]/g) ?? []).length > (t.match(/\p{Script=Han}/gu) ?? []).length;
+/** Indonesian prose with at most short hanzi examples: a Chinese clause (，/。 between hanzi) means the model switched language */
+const isIdProse = (t: string) => isId(t) && (t.match(/\p{Script=Han}/gu) ?? []).length * 3 <= (t.match(/[A-Za-z]/g) ?? []).length
+  && !/\p{Script=Han}{2,}[，。][^A-Za-z]*\p{Script=Han}{4,}/u.test(t);
+/** 很/非常/特别 + adjective + 了 at the end of a clause describes a state and takes no 了 (not 很多/很久…了, nor a change of state: 已经很累了) */
+/** 每 + measure/noun before the predicate needs 都: 每个人很激动 → 每个人都很激动 (only when the clause has no 都 yet) */
+export const fixMeiDou = (t: string) => t.split(/(?<=[，。！？；])/u).map((clause) => clause.includes("都") ? clause
+  : clause.replace(/(每[个天年次位件本家周]?\p{Script=Han}{0,3}?)(很|也|不|要|会)/u, "$1都$2")).join("");
+export const fixHenLe = (t: string) => t.replace(/(?<!已经|越来越|变得|变|开始)(很|非常|特别|挺)(?![多久长少])(\p{Script=Han}{1,2}?)了(?=[，。！？；]|$)/gu, "$1$2");
 const PUNCT = /^[\s，。！？、；：“”‘’（）《》…—·,.!?;:]*$/u;
 /** a label the code can be sure of: missing/extra words are grammar, the same characters moved are word order */
 function obviousType(e: GradeError): GradeError["type"] | null {
@@ -119,8 +127,10 @@ function knownNote(answer: string, wrong: string, right: string): string {
  */
 export async function explainChanges(llm: LLMProvider, answer: string, corrected: string, errors: GradeError[], tip: string) {
   const fixed = errors.map((e) => ({ ...e, type: obviousType(e) ?? "word_choice" as const, note: knownNote(answer, e.wrong, e.right) || e.note })).map((e) => (knownNote(answer, e.wrong, e.right) ? { ...e, type: "grammar" as const } : e));
-  if (!fixed.length || (fixed.every((e) => e.note) && tip)) return { errors: fixed, tip };
-  const list = fixed.map((e, i) => { const [a, b] = core(e.wrong, e.right); return `${i + 1}. 「${a || "(tidak ada)"}」 → 「${b || "(dihapus)"}」`; }).join("\n");
+  if (fixed.every((e) => e.note) && tip) return { errors: fixed, tip };
+  const list = fixed.length
+    ? fixed.map((e, i) => { const [a, b] = core(e.wrong, e.right); return `${i + 1}. 「${a || "(tidak ada)"}」 → 「${b || "(dihapus)"}」`; }).join("\n")
+    : "(tidak ada kesalahan)";
   try {
     const r = await llm.json(`Tugas: jelaskan kesalahan kalimat bahasa Mandarin seorang pelajar Indonesia (HSK 4). Tulis penjelasan dalam BAHASA INDONESIA; hanzi hanya untuk contoh, aksara sederhana (简体字).
 
@@ -132,10 +142,10 @@ ${list}
 Contoh gaya jawaban (untuk kasus lain):
 {"penjelasan":["Kata 在 + tempat diletakkan sebelum kata kerja, bukan sesudahnya: 我在家吃饭, bukan 我吃饭在家."],"tips":"Ingat urutan dasar: subjek + waktu + tempat + kata kerja."}
 
-Balas JSON: penjelasan = array berisi ${fixed.length} kalimat bahasa Indonesia (satu per perubahan, urutan sama): kenapa bentuk pelajar salah dan aturan/pola yang benar. tips = satu tips praktis bahasa Indonesia.`,
+Balas JSON: penjelasan = array berisi ${fixed.length} kalimat bahasa Indonesia (satu per perubahan, urutan sama): kenapa bentuk pelajar salah dan aturan/pola yang benar. tips = satu tips praktis bahasa Indonesia${fixed.length ? "" : " untuk membuat tulisan yang sudah benar ini lebih kaya (mis. kata sambung atau pola HSK 4 yang bisa dipakai); jangan mengada-adakan kesalahan"}.`,
       EXPLAIN_SCHEMA, { system: "Kamu guru bahasa Mandarin yang selalu menjelaskan dalam bahasa Indonesia. Balas hanya JSON." });
     const d = r.data as { penjelasan?: unknown[]; tips?: unknown };
-    const ok = (t: unknown): t is string => typeof t === "string" && isId(t) && t.length <= 400;
+    const ok = (t: unknown): t is string => typeof t === "string" && isIdProse(t) && t.length <= 400;
     const out = fixed.map((e, i) => { const n = d.penjelasan?.[i]; return { ...e, note: e.note || (ok(n) ? toSimplified(n.trim()) : "") }; });
     return { errors: out, tip: tip || (ok(d.tips) ? toSimplified(d.tips.trim()) : "") };
   } catch {
@@ -183,17 +193,19 @@ export async function gradeSubmission(db: Db, submissionId: string, log = consol
       // a small model rewrites well but lists errors and scores poorly: derive both from what it changed
       // a correction that adds a lot (a whole new sentence) is the model writing its own answer, not fixing this one
       if (hanCount(grade.corrected) - hanCount(sub.answerText) > Math.max(6, hanCount(sub.answerText) * 0.3)) grade.corrected = sub.answerText.trim();
+      // the model often keeps 很 + adjective + 了; fix it in code so the change (and its fixed note) is never missed
+      grade.corrected = fixMeiDou(fixHenLe(grade.corrected));
       const changes = diffChanges(sub.answerText.trim(), grade.corrected.trim());
       grade.errors = changes.slice(0, 12).map((c) => {
         const said = grade!.errors.find((e) => e.wrong && (c.wrong.includes(e.wrong) || e.wrong.includes(c.wrong)));
         return { type: said?.type ?? "grammar", wrong: c.wrong, right: c.right, note: said && isId(said.note) && said.note.length <= 400 ? said.note : "" };
       });
-      if (!isId(grade.tip)) grade.tip = "";
+      grade.tip = ""; // the grading call's tip is often half Chinese; the explain pass writes it in Indonesian
       Object.assign(grade, await explainChanges(llm, sub.answerText.trim(), grade.corrected.trim(), grade.errors, grade.tip));
       const k = changes.length;
       if ("aspects" in grade) {
-        grade.aspects.grammar = Math.min(grade.aspects.grammar, Math.max(0, 25 - 4 * k));
-        if (k) grade.aspects.fluency = Math.min(grade.aspects.fluency, 22);
+        grade.aspects.grammar = Math.min(grade.aspects.grammar, Math.max(0, 25 - 5 * k));
+        if (k) grade.aspects.fluency = Math.min(grade.aspects.fluency, k >= 2 ? 20 : 22);
       } else if (k) grade.score = Math.min(grade.score, Math.max(30, 92 - 12 * k));
     }
     if (category === "writing_picture" && !grade.sample) {

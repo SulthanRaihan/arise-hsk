@@ -22,11 +22,17 @@ function words(run: string) {
   }
   return out;
 }
+const PARTICLE: Record<string, string> = { 了: "le", 着: "zhe", 得: "de", 地: "de", 的: "de", 过: "guo", 吗: "ma", 呢: "ne", 吧: "ba" };
 let loaded: Pinyin | null = null;
 let loading: Promise<Pinyin> | null = null;
 function loadPinyin() {
-  loading ??= import("pinyin-pro").then((m) => (loaded = (run: string) =>
-    words(run).map((w) => m.pinyin(w, { toneType: "symbol" }).replace(/\s+/g, "")).join(" ")));
+  // read the whole run at once so pinyin-pro sees the context (下雨了 → le, not liǎo), then group by word
+  loading ??= import("pinyin-pro").then((m) => (loaded = (run: string) => {
+    if (PARTICLE[run]) return PARTICLE[run]; // a lone particle in an explanation ("tidak perlu 了") is the particle, not liǎo
+    const syl = m.pinyin(run, { toneType: "symbol", type: "array" });
+    let i = 0;
+    return words(run).map((w) => { const s = syl.slice(i, i + w.length).join(""); i += w.length; return s; }).join(" ");
+  }));
   return loading;
 }
 
