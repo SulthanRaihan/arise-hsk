@@ -16,6 +16,7 @@
     "@arise/db": "workspace:*",
     "@arise/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
+    "opencc-js": "^1.4.2",
     "pg-boss": "^12.40.0",
     "zod": "^4.6.7"
   },

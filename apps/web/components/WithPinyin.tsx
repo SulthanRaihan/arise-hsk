@@ -57,3 +57,19 @@ export function WithPinyin({ text }: { text: string }) {
     </>
   );
 }
+
+/** only the pinyin of a Chinese sentence, as a line under it: 那台打印机。→ nà tái dǎyìnjī. */
+export function PinyinOf({ text }: { text: string }) {
+  const [py, setPy] = useState<Pinyin | null>(() => loaded);
+  useEffect(() => {
+    if (py || !HAN.test(text)) return;
+    let live = true;
+    void loadPinyin().then((f) => live && setPy(() => f));
+    return () => { live = false; };
+  }, [py, text]);
+  if (!py || !HAN.test(text)) return null;
+  const PUNCT: Record<string, string> = { "，": ", ", "。": ". ", "！": "! ", "？": "? ", "、": ", ", "：": ": ", "；": "; " };
+  const line = text.split(HAN).map((part, i) => (i % 2 ? py(part) + " " : part.replace(/[，。！？、：；]/g, (c) => PUNCT[c]!)))
+    .join("").replace(/\s+([,.!?:;])/g, "$1").replace(/\s+/g, " ").trim();
+  return <>{line}</>;
+}

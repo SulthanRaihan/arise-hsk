@@ -8,7 +8,12 @@ import {
   diffChanges, ERROR_TYPES, ParagraphGrade, PictureGrade, PictureKey, type PicturePayload, startOfLocalDay, type VocabSetPayload,
   verdict, type WritingCategory, xpForParagraph, xpForWritingPicture,
 } from "@arise/shared";
+import * as OpenCC from "opencc-js";
 import { ClaudeCliProvider, type LLMProvider, OpenAICompatProvider } from "../llm.ts";
+
+/** HSK uses simplified characters; small models sometimes drift into traditional (這/說/們) */
+const toSimplified = OpenCC.Converter({ from: "t", to: "cn" });
+const HANZI_RULE = "Semua hanzi WAJIB aksara sederhana (简体字), JANGAN aksara tradisional (繁體字).";
 
 const s = { type: "string" } as const;
 const int = (max: number) => ({ type: "integer", minimum: 0, maximum: max });
@@ -32,19 +37,20 @@ const LEAN: Record<WritingCategory, object> = {
 
 const LEAN_RULES = `Isi JSON:
 - corrected: jawaban pelajar yang dibetulkan seminimal mungkin (salin apa adanya jika sudah benar).
-- errors: hanya kesalahan nyata. wrong = potongan PERSIS dari jawaban pelajar, right = penggantinya, type = grammar | word_choice | word_order | wrong_char | punctuation, note = alasan singkat dalam BAHASA INDONESIA.
-- tip: satu kalimat tips dalam BAHASA INDONESIA.
+- errors: hanya kesalahan nyata. wrong = potongan PERSIS dari jawaban pelajar, right = penggantinya, type = grammar | word_choice | word_order | wrong_char | punctuation, note = 1–2 kalimat BAHASA INDONESIA: kenapa salah dan aturan/pola yang benar (sebut polanya, mis. "A 的 B").
+- tip: 1–2 kalimat tips praktis dalam BAHASA INDONESIA, boleh dengan contoh hanzi pendek.
+- Kalimat yang sudah benar dan wajar JANGAN diubah atau dipendekkan; jangan menghapus kata wajib.
 - Skor: 85–100 benar, 60–84 hampir benar, 0–59 salah. Jika ada kesalahan tata bahasa, skor di bawah 90.
-note dan tip WAJIB bahasa Indonesia, bukan bahasa Mandarin.`;
+note dan tip WAJIB bahasa Indonesia, bukan bahasa Mandarin. ${HANZI_RULE}`;
 
 const RULES = `Cara menilai (gaya Duolingo: ramah, jelas, tidak bertele-tele):
 - corrected: versi jawaban pelajar yang sudah dibetulkan dengan perubahan SEKECIL mungkin. Jika sudah benar, salin apa adanya.
 - correctedPinyin: pinyin bertanda nada untuk corrected.
-- errors: tiap kesalahan nyata saja. wrong = potongan PERSIS dari jawaban pelajar, right = penggantinya, type = grammar | word_choice | word_order | wrong_char | punctuation, note = penjelasan singkat bahasa Indonesia. Kosongkan jika tidak ada kesalahan.
+- errors: tiap kesalahan nyata saja. wrong = potongan PERSIS dari jawaban pelajar, right = penggantinya, type = grammar | word_choice | word_order | wrong_char | punctuation, note = 1–2 kalimat bahasa Indonesia: kenapa salah dan aturan/pola yang benar. Kosongkan jika tidak ada kesalahan.
 - tip: SATU tips singkat bahasa Indonesia untuk pelajar ini.
 - sample, samplePinyin, sampleTranslation: contoh jawaban yang bagus (hanzi, pinyin bertanda nada, terjemahan Indonesia).
 - Skor: 85–100 benar (paling banyak salah kecil), 60–84 hampir benar, 0–59 salah atau tidak menjawab tugas.
-Semua penjelasan dalam bahasa Indonesia. Jangan menilai terlalu keras untuk gaya bahasa yang wajar.`;
+Semua penjelasan dalam bahasa Indonesia. Jangan menilai terlalu keras untuk gaya bahasa yang wajar. ${HANZI_RULE}`;
 
 function promptFor(category: WritingCategory, payload: unknown, key: unknown, answer: string, lean = false) {
   const rules = lean ? LEAN_RULES : RULES;
@@ -102,6 +108,11 @@ export async function gradeSubmission(db: Db, submissionId: string, log = consol
       } catch (e) { lastErr = (e as Error).message; }
     }
     if (!grade) throw new Error(lastErr || "no grade");
+    // traditional → simplified everywhere the model wrote Chinese (`wrong` stays: it quotes the student)
+    grade.corrected = toSimplified(grade.corrected);
+    grade.tip = toSimplified(grade.tip);
+    grade.errors = grade.errors.map((e) => ({ ...e, right: toSimplified(e.right), note: toSimplified(e.note) }));
+    if (grade.sample) grade.sample = toSimplified(grade.sample);
     if (lean) {
       // a small model rewrites well but lists errors and scores poorly: derive both from what it changed
       const isId = (t: string) => (t.match(/[A-Za-z]/g) ?? []).length > (t.match(/\p{Script=Han}/gu) ?? []).length;

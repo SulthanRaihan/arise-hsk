@@ -1,5 +1,5 @@
 "use client";
-import { WithPinyin } from "@/components/WithPinyin";
+import { PinyinOf, WithPinyin } from "@/components/WithPinyin";
 /** The graded result of a writing submission (also shown in the history). */
 import Link from "next/link";
 import { useState } from "react";
@@ -56,7 +56,7 @@ export function Result({ sub, category }: { sub: WritingSubmission; category: Wr
         <div className="wr-block fix">
           <small>Perbaikan</small>
           <p className="han wr-text">{fb.corrected}</p>
-          {fb.correctedPinyin && <p className="muted">{fb.correctedPinyin}</p>}
+          <p className="muted">{fb.correctedPinyin || <PinyinOf text={fb.corrected} />}</p>
         </div>
       )}
       {errors.length > 0 && (
@@ -64,7 +64,7 @@ export function Result({ sub, category }: { sub: WritingSubmission; category: Wr
           {errors.map((e, i) => (
             <li key={i}>
               <span className="wr-tag">{ERROR_LABEL[e.type]}</span>
-              <span className="han"><s>{e.wrong}</s> → <b>{e.right || "(hapus)"}</b></span>
+              <span className="han"><s>{e.wrong}</s> → <b>{e.right ? <WithPinyin text={e.right} /> : "(hapus)"}</b></span>
               <span className="wr-note"><WithPinyin text={e.note} /></span>
             </li>
           ))}
