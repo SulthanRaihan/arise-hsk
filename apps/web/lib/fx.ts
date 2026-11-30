@@ -28,7 +28,7 @@ const get = (): SakugaFX | null => (typeof window === "undefined" ? null : ((win
 export function themeFx() {
   const f = get();
   if (!f) return;
-  Object.assign(f.P, { fill: "#ffffff", shade: "#ffb2d1", line: "#000000", accent: "#4400ff", ink: "#000000", sfx: ["#000000", "#ffffff"] });
+  Object.assign(f.P, { fill: "#ffffff", shade: "#f7cdb9", line: "#000000", accent: "#e4422b", ink: "#000000", sfx: ["#000000", "#ffffff"] });
 }
 
 let lastSfx = 0;

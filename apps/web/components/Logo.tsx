@@ -23,22 +23,22 @@ export function Logo({ intro = false, className = "", style }: { intro?: boolean
   return (
     <div className={`logo ${intro ? "logo-intro" : ""} ${className}`} style={style} role="img" aria-label="升 Arise">
       <svg className="plate" viewBox="0 0 424 168" aria-hidden="true">
-        <g fill="#ff5a62">
+        <g fill="#e4422b">
           <rect x="34" y="34" width="356" height="100" rx="30" />
           {PLATE_BUMPS.map(([cx, cy, r], i) => <circle key={i} cx={cx} cy={cy} r={r} />)}
         </g>
-        <text x="212" y="110" textAnchor="middle" fontFamily="var(--font-pixel)" fontWeight="700" fontSize="76" fill="#000">ARISE</text>
+        <text x="212" y="110" textAnchor="middle" fontFamily="var(--font-logo)" fontWeight="700" fontSize="76" fill="#1d1b1a">ARISE</text>
       </svg>
       <svg className="burst" viewBox="0 0 440 240" aria-hidden="true">
         <polygon points={BURST_POINTS} fill="#000" />
         <text x="220" y="172" textAnchor="middle" fontFamily="var(--font-han)" fontWeight="700" fontSize="148" fill="#fff">升</text>
       </svg>
       <svg className="blob a" viewBox="0 0 100 100" aria-hidden="true">
-        <g fill="#40f">{[[34, 34, 25], [66, 32, 23], [67, 66, 25], [33, 66, 23], [50, 50, 29]].map(([cx, cy, r], i) => <circle key={i} cx={cx} cy={cy} r={r} />)}</g>
-        <text x="50" y="66" textAnchor="middle" fontFamily="var(--font-pixel)" fontWeight="700" fontSize="46" fill="#fff">↑</text>
+        <g fill="#1b7a5a">{[[34, 34, 25], [66, 32, 23], [67, 66, 25], [33, 66, 23], [50, 50, 29]].map(([cx, cy, r], i) => <circle key={i} cx={cx} cy={cy} r={r} />)}</g>
+        <text x="50" y="66" textAnchor="middle" fontFamily="var(--font-logo)" fontWeight="700" fontSize="46" fill="#fff">↑</text>
       </svg>
       <svg className="blob b" viewBox="0 0 100 100" aria-hidden="true">
-        <g fill="#40f">{[[34, 34, 25], [66, 32, 23], [67, 66, 25], [33, 66, 23], [50, 50, 29]].map(([cx, cy, r], i) => <circle key={i} cx={cx} cy={cy} r={r} />)}</g>
+        <g fill="#1b7a5a">{[[34, 34, 25], [66, 32, 23], [67, 66, 25], [33, 66, 23], [50, 50, 29]].map(([cx, cy, r], i) => <circle key={i} cx={cx} cy={cy} r={r} />)}</g>
         <text x="50" y="68" textAnchor="middle" fontFamily="var(--font-han)" fontWeight="700" fontSize="48" fill="#fff">汉</text>
       </svg>
     </div>

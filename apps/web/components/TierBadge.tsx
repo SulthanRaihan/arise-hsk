@@ -47,8 +47,8 @@ export function badgeSvg(t: number, label: string): string {
   } else if (d.shape === "crown") {
     body = `<polygon points="12,70 18,26 36,48 50,14 64,48 82,26 88,70" fill="url(#${g})" ${S}/>
       <rect x="12" y="68" width="76" height="20" rx="4" fill="url(#${g})" ${S}/>
-      <circle cx="18" cy="24" r="6" fill="#40f" stroke="#000" stroke-width="3"/><circle cx="50" cy="12" r="7" fill="#ff5a62" stroke="#000" stroke-width="3"/><circle cx="82" cy="24" r="6" fill="#40f" stroke="#000" stroke-width="3"/>
-      <circle cx="32" cy="78" r="4" fill="#40f" stroke="#000" stroke-width="2"/><circle cx="50" cy="78" r="5" fill="#ff5a62" stroke="#000" stroke-width="2"/><circle cx="68" cy="78" r="4" fill="#40f" stroke="#000" stroke-width="2"/>
+      <circle cx="18" cy="24" r="6" fill="#2f3d8a" stroke="#000" stroke-width="3"/><circle cx="50" cy="12" r="7" fill="#ff5a62" stroke="#000" stroke-width="3"/><circle cx="82" cy="24" r="6" fill="#2f3d8a" stroke="#000" stroke-width="3"/>
+      <circle cx="32" cy="78" r="4" fill="#2f3d8a" stroke="#000" stroke-width="2"/><circle cx="50" cy="78" r="5" fill="#ff5a62" stroke="#000" stroke-width="2"/><circle cx="68" cy="78" r="4" fill="#2f3d8a" stroke="#000" stroke-width="2"/>
       <path d="M22 60 L36 52 L50 30" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".5"/>`;
   } else {
     // legend: star wrapped in a laurel

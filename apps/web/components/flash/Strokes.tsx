@@ -41,8 +41,8 @@ export function Strokes({ word, onClose }: { word: string; onClose: () => void }
       const size = Math.min(260, box.current.clientWidth || 260);
       const w = HanziWriter.create(box.current, char, {
         width: size, height: size, padding: 12,
-        strokeColor: "#000000", radicalColor: "#d76292", outlineColor: "#e6dfe3", highlightColor: "#4400ff",
-        drawingColor: "#4400ff", drawingWidth: 22, showCharacter: mode === "watch", showOutline: true,
+        strokeColor: "#000000", radicalColor: "#b8392a", outlineColor: "#e3d8c6", highlightColor: "#e4422b",
+        drawingColor: "#e4422b", drawingWidth: 22, showCharacter: mode === "watch", showOutline: true,
         strokeAnimationSpeed: 1.1, delayBetweenStrokes: 220, charDataLoader: loader as never,
         onLoadCharDataError: () => setMsg("Data goresan untuk karakter ini belum ada."),
       }) as unknown as Writer;
