@@ -399,7 +399,8 @@ a { color: inherit; }
 .wr-block .muted { margin: 2px 0 0; font-size: 13px; }
 .wr-errors { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .wr-errors li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 8px 12px; border-radius: 12px; border: 2px solid #000; font-size: 15px; }
-.wr-errors s { color: var(--red); }
+/* no line-through: a strike across one hanzi changes it (人 reads as 大, 了 as 子) */
+.wr-errors s { color: var(--red); text-decoration: underline wavy var(--red); text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
 .wr-tag { font: 700 10px var(--font-pixel); background: #000; color: #fff; padding: 3px 7px; border-radius: 100px; }
 .wr-note { flex-basis: 100%; font-size: 13px; color: #444; }
 .wr-aspects { display: grid; gap: 6px; }
