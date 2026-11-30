@@ -24,12 +24,12 @@ a { color: inherit; }
 
 /* ===== drifting grid backdrop ===== */
 .grid-bg {
-  position: fixed; top: -100px; left: -100px; --g: 150px; z-index: -1; pointer-events: none;
-  width: calc(100% + var(--g)); height: calc(100% + var(--g)); background: var(--paper);
-  transition: background-color .6s ease;
+  /* exactly the viewport and clipped: an oversized fixed layer widens the page on phones (zoomed out, scrolls sideways) */
+  position: fixed; inset: 0; overflow: hidden; --g: 150px; z-index: -1; pointer-events: none;
+  background: var(--paper); transition: background-color .6s ease;
 }
 .grid-bg::before {
-  content: ""; position: absolute; inset: 0; width: calc(100% + var(--g)); height: calc(100% + var(--g));
+  content: ""; position: absolute; top: 0; left: 0; width: calc(100% + var(--g)); height: calc(100% + var(--g));
   --line: color-mix(in oklab, rgb(255 255 255 / .45) var(--mix), var(--grey) calc(100% - var(--mix)));
   background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
   background-size: var(--g) var(--g); animation: bgloop 5s infinite; transition: --mix .5s linear;
@@ -260,7 +260,8 @@ a { color: inherit; }
 .browse-row .fc-stage { flex: 1; }
 .circle-btn.nav { font-size: 22px; }
 .circle-btn:disabled { opacity: .3; cursor: default; }
-.browse-tools { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.browse-tools { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
+.browse-tools .nav-sm { display: none; }
 .fc-end { position: absolute; inset: 0; border: 3px solid #000; border-radius: 28px; background: #fff; box-shadow: 8px 10px 0 #000;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; }
 .fc-end .big-pill { height: 50px; padding: 0 22px; font-size: 15px; }
@@ -593,7 +594,11 @@ a { color: inherit; }
   .fc-examples .zh { font-size: 16px; }
   .browse-row { gap: 0; }
   .browse-row .nav { display: none; }
-  .browse-tools { flex-wrap: nowrap; gap: 6px; }
+  .browse-tools { flex-wrap: nowrap; gap: 6px; width: calc(100% - 6px); }
+  .browse-tools .nav-sm { display: grid; width: 46px; height: 46px; flex: none; }
+  .browse-tools .nav-sm:first-child { margin-right: auto; }
+  .browse-tools .nav-sm:last-child { margin-left: auto; }
+  .browse-tools .nav-sm:disabled { opacity: .35; }
   .browse-tools .chip { height: 34px; padding: 0 12px; font-size: 12px; white-space: nowrap; }
   .browse-tools .flip-chip { display: none; } /* tapping the card flips it */
   .ratings { gap: 6px; width: calc(100% - 6px); }

@@ -138,9 +138,12 @@ export function Browse({ settings, label, onExit, onStudy }: {
       </div>
 
       <div className="browse-tools">
+        {/* phones: the side arrows don't fit beside the card, so they sit here (swiping still works) */}
+        <button className="circle-btn nav-sm sticker" onClick={() => go(pos - 1)} disabled={pos === 0} aria-label="Sebelumnya"><ArrowLeft size={20} strokeWidth={2.6} /></button>
         <button className="chip" aria-pressed={isShuffled} onClick={() => reshuffle(!isShuffled)} title="Acak (R)"><Shuffle size={16} strokeWidth={2.4} /> {isShuffled ? "Acak" : "Urut"}</button>
         {item && <button className="chip flip-chip" onClick={() => setFlipped((f) => !f)}>{flipped ? "Sembunyikan jawaban" : "Lihat jawaban"}</button>}
         <button className="chip" onClick={onStudy}>Hafalkan deck ini</button>
+        <button className="circle-btn nav-sm sticker" onClick={() => go(pos + 1)} disabled={pos >= n} aria-label="Berikutnya"><ArrowRight size={20} strokeWidth={2.6} /></button>
       </div>
       <Keys items={[["← →", "sebelum / berikut"], ["Spasi / ↑ ↓", "balik"], ["R", "acak ulang"], ["S", "suara"], ["Esc", "keluar"]]} />
     </div>
