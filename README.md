@@ -1,54 +1,83 @@
-# 升 Arise
+<p align="center">
+  <img src="docs/images/logo.png" alt="升 Arise" width="260">
+</p>
 
-HSK 4 (HSK 3.0) practice for a small group: flashcards with spaced repetition, Reading and Writing
-questions in the official 样卷 format, XP, streaks and weekly leagues (Bronze → Crown, one ladder
-each for Flashcard, Reading and Writing).
+<p align="center"><b>HSK 4 practice for a small study group</b> — flashcards, reading, listening, writing with
+AI feedback, mock exams and weekly leagues. Indonesian interface, self-hosted on one laptop.</p>
 
-The full product spec is the PRD (`../caffe-design-quizzone/Arise — PRD & Desain Teknis MVP rev.pdf`).
+<p align="center">
+  <img src="docs/images/home.jpg" alt="Home" width="200">
+  <img src="docs/images/flashcard.jpg" alt="Flashcard" width="200">
+  <img src="docs/images/reading.jpg" alt="Reading" width="200">
+</p>
+<p align="center">
+  <img src="docs/images/writing.jpg" alt="Writing task" width="200">
+  <img src="docs/images/writing-feedback.jpg" alt="Writing feedback" width="200">
+  <img src="docs/images/league.jpg" alt="Weekly league" width="200">
+</p>
 
-## Status
+## What's inside
 
-| PRD step | State |
+| | |
 |---|---|
-| 1. docker-compose: Postgres 16 + daily backup | done |
-| 2. Monorepo, Better Auth, vocabulary seed | done — HSK 4 + 4A lesson words have Indonesian meanings, 2 examples, usage note |
-| 3. Flashcards + ts-fsrs, XP, streak, daily goal | done (web) — see "Flashcards" below |
-| 4. Question bank + Reading (5 types, quota, report) | done (web) — nightly pg-boss job comes with the server deploy |
-| 5. Writing: picture sentences + paragraph practice, two-stage grading | done (web) — picture bank needs an Unsplash key |
-| 6. Weekly leagues: 8 tiers × 3 tracks, Monday settlement, medals | done (web) |
-| Extra: weak-word deck, stats, mock test, stroke order, typing mode, listening | done (web) — see "Practice extras" below |
-| 7. Mobile (Expo) | later |
+| **卡 Flashcard** | 1,000 HSK 4 words with Indonesian meanings, examples and usage notes. Spaced repetition (FSRS) or free browsing, decks per textbook lesson or vocabulary page, typing mode, stroke order, audio. |
+| **读 Reading** | The five HSK 4 阅读 question types in the official 样卷 format, with explanations and pinyin. |
+| **听 Listening** | 听力 parts 1 and 2, read aloud by the browser's Chinese voice, transcript after answering. |
+| **写 Writing** | A sentence about a photo with one word, or a paragraph on a topic with 6–8 words. Graded by AI: correction with pinyin, every mistake explained in Indonesian, a tip and a model answer. |
+| **考 Mock exam** | All 70 items in the real layout and timing (听力 25 min, 阅读 30 min, 书写 25 min), scored out of 300. |
+| **榜 Leagues** | Weekly leaderboard per track, eight tiers from Bronze to Crown, XP, streaks and a daily goal. |
 
-## Layout
+Also: a weak-word deck that collects what you got wrong everywhere, statistics, and a history of every
+answer.
+
+## Stack
 
 ```
-apps/web         Next.js 16 — login, home, flashcards; /api/* proxied to the API (same origin)
+apps/web         Next.js 16 — every page; /api/* proxied to the API (same origin)
 apps/api         Hono + Better Auth — REST under /api/v1, auth under /api/auth
-apps/worker      pg-boss worker: writing grading + nightly bank refill; question generators
+apps/worker      pg-boss worker: writing grading, nightly bank refill, weekly leagues; question generators
 packages/db      Drizzle schema, migrations, vocabulary seed
 packages/shared  rules in one file (XP, quota, tiers, categories) + zod schemas
-infra/backup     daily pg_dump script
+infra/           Caddy config, daily pg_dump script
+scripts/server.sh  start / stop / update / logs / backup on the server
 ```
 
-Rules live in `packages/shared/src/config.ts`. Change numbers there, not in the API.
+Postgres 16, Ollama (local LLM on the GPU), Caddy, all in Docker Compose. Rules live in
+`packages/shared/src/config.ts`; change numbers there, not in the API.
 
-## Dev setup (macOS)
+## Run it on a server
 
-Already installed on the dev Mac: Node, pnpm, Colima (Docker engine), docker, docker compose.
+**Step-by-step guide (Indonesian): [docs/DEPLOY.md](docs/DEPLOY.md).** One Linux machine with Docker runs
+everything; friends open `https://<machine>.<tailnet>.ts.net` through Tailscale Funnel, with no router ports
+opened. Day to day:
+
+```bash
+./scripts/server.sh status     # what is running, and whether the site answers
+./scripts/server.sh stop       # stop everything (data stays)
+./scripts/server.sh start      # start again
+./scripts/server.sh update     # pull from GitHub, rebuild, restart
+```
+
+Everything starts by itself after a reboot.
+
+## Develop (macOS)
+
+Needs Node, pnpm and a Docker engine (Colima here).
 
 ```bash
 colima start --cpu 4 --memory 6        # Docker engine (once per boot)
-cp .env.example .env                    # then fill POSTGRES_PASSWORD, DATABASE_URL, BETTER_AUTH_SECRET
+cp .env.example .env                    # fill POSTGRES_PASSWORD, DATABASE_URL, BETTER_AUTH_SECRET
 pnpm install
 pnpm db:up                              # postgres + backup containers
 pnpm db:migrate
 pnpm db:seed                            # HSK 1–4: 2,000 words + English glosses
 pnpm db:lessons                         # New HSK Course 4A: word → lesson (adds 33 textbook-only words)
-pnpm db:enrich                          # owner only: Indonesian meanings + examples via `claude -p` (see below)
-pnpm dev                                # API :8787 + web http://localhost:3000
+pnpm db:enrich                          # owner only: Indonesian meanings + examples via `claude -p`
+pnpm dev                                # API :8787 + web http://localhost:3000 + worker
 ```
 
-Checks: `pnpm typecheck`, `pnpm test`.
+Checks: `pnpm typecheck`, `pnpm test`. For writing grading locally, run Ollama on the Mac
+(`ollama pull qwen2.5:7b`) with `OLLAMA_URL=http://localhost:11434/v1`.
 
 ## Flashcards
 
@@ -91,19 +120,38 @@ answered wrong first). XP: 2 per correct item, once per question per day. 2 repo
 
 ## Writing
 
-Two tasks: a sentence about an Unsplash photo with one HSK 4 word (65–69), and a paragraph of ≥ 80
-characters on a topic with 6–8 words the user met this week (prep for 70).
+Two tasks: a sentence about an Unsplash photo with one HSK 4 word (exam items 65–69), and a paragraph of
+≥ 80 characters on a topic with 6–8 words (prep for item 70). Paragraph tasks are built on the fly from the
+~100 topics in `packages/shared/src/writing-topics.ts`; there is no paragraph bank to fill.
 
-1. Instant check in the API (no AI): Chinese characters and punctuation only, target word present,
+Grading has three stages:
+
+1. **Instant check** in the API (no AI): Chinese characters and punctuation only, target word present,
    length. Clear mistakes are rejected at once.
-2. AI grade in the worker, through the pg-boss queue: corrected text + pinyin, typed mistakes, one tip,
-   an example answer; paragraphs get four 0–25 aspects. 85+ green, 60–84 yellow, below red.
+2. **AI grade** in the worker, through the pg-boss queue: a corrected version with as few changes as
+   possible, a score (paragraphs: four 0–25 aspects), whether the sentence fits the photo.
+3. **Explain pass** (local model only): the code diffs the answer against the correction and asks the
+   model, in Indonesian, to explain each change and give one tip. A small model does this narrow job far
+   better than listing its own errors.
 
-Who grades is decided on the server from the account: `OWNER_EMAIL` → `claude -p`; everyone else →
-`OLLAMA_URL` (OpenAI-compatible, `OLLAMA_MODEL`, default `qwen2.5:7b`). If neither is available the
-answer is stored and the example answer is shown, with no XP.
+Code keeps the result honest whatever the model says:
 
-The worker (`pnpm dev` starts it) also refills the reading bank at 03:00 (`BANK_CRON`, `BANK_COUNT`).
+- the most common HSK 4 slips (很 + adjective + 了, a missing 都 after 每) are fixed in code, and they and
+  是 + adjective get a fixed, correct explanation;
+- a sentence that does not fit the photo scores at most 40; a paragraph's vocabulary score follows the
+  share of target words used; each change costs grammar points;
+- all Chinese output is converted to simplified characters (opencc-js); explanations that drift into
+  Chinese are dropped; a "correction" that adds a whole new sentence is ignored.
+
+The result shows the correction with pinyin, each change with its label and explanation, a tip and a model
+answer. 85+ green, 60–84 yellow, below red.
+
+**Who grades** is decided on the server from the account: `OWNER_EMAIL` → the owner's `claude -p`;
+everyone else → `OLLAMA_URL` (OpenAI-compatible, `OLLAMA_MODEL`, default `qwen2.5:7b`). Leave
+`OWNER_EMAIL` empty when the server cannot reach Anthropic, and everyone is graded by Ollama. If no grader
+is available the answer is stored and the model answer is shown, with no XP.
+
+The worker also refills the reading bank at 03:00 (`BANK_CRON`, `BANK_COUNT`); this needs Claude.
 
 Picture questions: create a free app at https://unsplash.com/developers, put its Access Key in
 `UNSPLASH_ACCESS_KEY`, then `pnpm bank:pictures --count 10`. Photos are hotlinked with photographer credit.
@@ -147,27 +195,6 @@ must match) and stores them statically. Re-runnable: only words still missing co
   and a short `--system-prompt`. Without these, every call also carries the user's MCP servers, skills and
   plugins (~160k tokens): measured $0.65 vs $0.02 for the same 5 words.
 - Options: `--limit 20`, `--ids 1001,1385`, `--level 4` (`--level 0` = textbook-only words), `--batch 20`, `--concurrency 3`, `--model sonnet`, `--force`.
-
-## Server (Arch Linux)
-
-**Step-by-step deploy (Indonesian): [docs/DEPLOY.md](docs/DEPLOY.md)** — Docker image for web/api/worker,
-Caddy on 127.0.0.1:8080, Ollama on the GPU, Tailscale Funnel for public HTTPS, `scripts/server.sh` for daily use.
-
-Host needs only: `docker`, `docker-compose`, `openssh`, a firewall.
-
-```bash
-sudo pacman -S --needed docker docker-compose docker-buildx openssh ufw git
-sudo systemctl enable --now docker sshd ufw
-sudo usermod -aG docker $USER            # log out/in afterwards
-sudo ufw default deny incoming && sudo ufw allow ssh && sudo ufw enable
-```
-
-Keep the laptop awake with the lid closed: set `HandleLidSwitch=ignore` (and `HandleLidSwitchExternalPower=ignore`)
-in `/etc/systemd/logind.conf`, then `sudo systemctl restart systemd-logind`.
-SSH: key-only (`PasswordAuthentication no` in `/etc/ssh/sshd_config`). Read the Arch news before `pacman -Syu`,
-and take a backup before big updates.
-
-Friends reach the server through Tailscale or a Cloudflare Tunnel; no router ports are opened.
 
 ## Data sources and credits
 
