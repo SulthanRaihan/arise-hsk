@@ -1,5 +1,6 @@
 # The single entry point: Tailscale Funnel (or Cloudflare Tunnel) forwards public HTTPS traffic here.
 # /api/* → Hono API, everything else → Next.js. Same origin, so login cookies stay first-party.
+# /shiori/* → the separate Shiori journal app (its own repo/compose, joined to this network).
 {
 	admin off
 	auto_https off
@@ -7,13 +8,25 @@
 
 :80 {
 	encode zstd gzip
-	request_body {
-		max_size 1MB
+
+	redir /shiori /shiori/ 308
+	handle_path /shiori/* {
+		request_body {
+			max_size 20MB
+		}
+		reverse_proxy shiori:8080
 	}
+
 	handle /api/* {
+		request_body {
+			max_size 1MB
+		}
 		reverse_proxy api:8787
 	}
 	handle {
+		request_body {
+			max_size 1MB
+		}
 		reverse_proxy web:3000
 	}
 }
